@@ -2,11 +2,11 @@
   "code": "rightpass",
   "name": "RightPass",
   "colors": {
-    "brand": "#4F7CFF",
-    "brand-action": "#3A63D6",
-    "brand-action-hover": "#2F52B8",
-    "brand-soft": "#EAF0FF",
-    "brand-ink": "#25408F",
-    "brand-border": "#B9CCFF"
+    "brand": "#2F6B57",
+    "brand-action": "#2F6B57",
+    "brand-action-hover": "#265846",
+    "brand-soft": "#DCEBE4",
+    "brand-ink": "#1F4A3C",
+    "brand-border": "#B5D2C6"
   }
 }
