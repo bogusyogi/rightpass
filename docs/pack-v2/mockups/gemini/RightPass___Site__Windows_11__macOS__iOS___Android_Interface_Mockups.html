@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RightPass — Site, Windows 11, macOS, iOS &amp; Android Interface Mockups</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --surface-sub: #F2F0EA;
+    --ink: #181715;
+    --ink-2: #57534E;
+    --ink-3: #8A847C;
+    --hair: rgba(24, 23, 21, 0.088);
+    --hair-strong: rgba(24, 23, 21, 0.16);
+    --btn-bg: #181715;
+    --btn-ink: #FAF9F6;
+    --pill-bg: rgba(24, 23, 21, 0.052);
+    --pill-hover: rgba(24, 23, 21, 0.09);
+    --hero-bg: #F4F2EC;
+    --celadon: #5A8F7B;
+    --gold: #B68949;
+    --coral: #D97757;
+    --indigo: #6B6596;
+    --mica-bg: linear-gradient(135deg, rgba(249,248,244,0.94), rgba(239,237,231,0.9));
+    --mac-wall: radial-gradient(circle at 18% 20%, #EFE9DC 0%, #E1DBCD 48%, #D5D0C4 100%);
+    --win-wall: radial-gradient(circle at 78% 24%, #E6ECE9 0%, #DFDFD9 52%, #D4D7DC 100%);
+  }
+  html.dark {
+    --bg: #0C0C0D;
+    --surface: #141416;
+    --surface-sub: #1B1B1E;
+    --ink: #F5F4F0;
+    --ink-2: #A6A29B;
+    --ink-3: #706D67;
+    --hair: rgba(255, 255, 255, 0.09);
+    --hair-strong: rgba(255, 255, 255, 0.16);
+    --btn-bg: #F5F4F0;
+    --btn-ink: #0C0C0D;
+    --pill-bg: rgba(255, 255, 255, 0.075);
+    --pill-hover: rgba(255, 255, 255, 0.12);
+    --hero-bg: #111113;
+    --celadon: #8FB9A8;
+    --gold: #DFC092;
+    --coral: #E08A6C;
+    --indigo: #9C94C8;
+    --mica-bg: linear-gradient(135deg, rgba(28,28,32,0.95), rgba(20,20,23,0.93));
+    --mac-wall: radial-gradient(circle at 18% 20%, #24211D 0%, #17171A 55%, #0F1012 100%);
+    --win-wall: radial-gradient(circle at 78% 24%, #1A2221 0%, #141518 55%, #0D0E10 100%);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    overflow-x: hidden;
+  }
+  .mono { font-family: 'SF Mono', 'JetBrains Mono', monospace; }
+  .panel { background: var(--surface); border: 1px solid var(--hair); }
+  .panel-sub { background: var(--surface-sub); border: 1px solid var(--hair); }
+  .hair-b { border-bottom: 1px solid var(--hair); }
+  .hair-t { border-top: 1px solid var(--hair); }
+  .hair-r { border-right: 1px solid var(--hair); }
+  .hair-l { border-left: 1px solid var(--hair); }
+  .ink { color: var(--ink); }
+  .ink-2 { color: var(--ink-2); }
+  .ink-3 { color: var(--ink-3); }
+  .btn-primary { background: var(--btn-bg); color: var(--btn-ink); }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-ghost { background: var(--pill-bg); color: var(--ink); border: 1px solid var(--hair); }
+  .btn-ghost:hover { background: var(--pill-hover); }
+
+  .win-backdrop { background: var(--win-wall); }
+  .mac-backdrop { background: var(--mac-wall); }
+  .win-mica { background: var(--mica-bg); backdrop-filter: blur(28px); }
+  .mac-vibrancy { background: color-mix(in srgb, var(--surface-sub) 84%, transparent); backdrop-filter: blur(28px); }
+
+  .iphone-frame {
+    background: var(--bg);
+    color: var(--ink);
+    border: 8px solid #22211F;
+    box-shadow: 0 32px 80px rgba(24, 23, 21, 0.22), inset 0 0 0 1px rgba(255,255,255,0.08);
+  }
+  html.dark .iphone-frame {
+    border-color: #2C2C30;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255,255,255,0.08);
+  }
+  .android-frame {
+    background: var(--bg);
+    color: var(--ink);
+    border: 7px solid #262523;
+    box-shadow: 0 32px 80px rgba(24, 23, 21, 0.2), inset 0 0 0 1px rgba(255,255,255,0.07);
+  }
+  html.dark .android-frame {
+    border-color: #2E2E32;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(255,255,255,0.07);
+  }
+
+  .slim-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+  .slim-scroll::-webkit-scrollbar-thumb { background: var(--hair-strong); border-radius: 99px; }
+  .slim-scroll::-webkit-scrollbar-track { background: transparent; }
+
+  .drop-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 14px; font-weight: 600; color: #181715;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.75), 0 2px 6px rgba(24,23,21,0.08);
+  }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================================================================== -->
+  <!-- GLOBAL SHOWCASE HEADER: SITE + WINDOWS 11 + macOS + iOS + ANDROID    -->
+  <!-- ==================================================================== -->
+  <header class="sticky top-0 z-50 hair-b" style="background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(22px);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <!-- RightPass Liquid-Keystone Mark -->
+      <button id="brand-home-btn" class="flex items-center gap-2.5 text-left shrink-0">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.2C16.9 2.2 20.4 5.7 20.4 10.7C20.4 16.1 16.3 21.6 12 21.8C7.7 21.6 3.6 16.1 3.6 10.7C3.6 5.7 7.1 2.2 12 2.2Z" fill="currentColor" fill-opacity="0.11" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="12" cy="10.2" r="2.7" fill="currentColor"/>
+          <path d="M10.7 12.2L10.1 16.6H13.9L13.3 12.2H10.7Z" fill="currentColor"/>
+        </svg>
+        <div class="leading-tight">
+          <span class="text-[16px] font-semibold tracking-[-0.03em] ink">RightPass</span>
+          <span class="hidden md:inline-block ml-1.5 text-[11px] mono ink-3">Interface Suite</span>
+        </div>
+      </button>
+
+      <!-- 5-Surface Switcher -->
+      <nav class="flex items-center p-0.5 rounded-full overflow-x-auto slim-scroll" style="background: var(--pill-bg); border: 1px solid var(--hair);" role="tablist" aria-label="RightPass surfaces">
+        <button data-surface="site" class="surface-tab px-3 py-1 rounded-full text-xs font-medium transition whitespace-nowrap btn-primary">Site &amp; Web Vault</button>
+        <button data-surface="win" class="surface-tab px-3 py-1 rounded-full text-xs font-medium transition whitespace-nowrap ink-2">Windows 11</button>
+        <button data-surface="mac" class="surface-tab px-3 py-1 rounded-full text-xs font-medium transition whitespace-nowrap ink-2">macOS</button>
+        <button data-surface="ios" class="surface-tab px-3 py-1 rounded-full text-xs font-medium transition whitespace-nowrap ink-2">iOS</button>
+        <button data-surface="android" class="surface-tab px-3 py-1 rounded-full text-xs font-medium transition whitespace-nowrap ink-2">Android</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="hidden lg:inline-flex items-center gap-1.5 text-[11px] mono ink-3 px-2.5 py-1 rounded-full" style="background: var(--pill-bg);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background: var(--celadon);"></span>Rust Core · E2EE
+        </span>
+        <button id="theme-toggle" class="px-3 py-1 rounded-full text-xs font-medium btn-ghost transition">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm panel rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3">
+    <span class="w-2 h-2 rounded-full shrink-0" style="background: var(--celadon);"></span>
+    <span id="toast-msg" class="text-xs font-medium ink"></span>
+  </div>
+
+  <!-- Password Generator Modal (Shared across Desktop & Site) -->
+  <div id="gen-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" style="background: rgba(12,12,13,0.42); backdrop-filter: blur(6px);">
+    <div class="w-full max-w-md panel rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-semibold ink">Password &amp; Passphrase Generator</div>
+          <div class="text-[11px] ink-3">CSPRNG inside local Rust core (`rp-crypto`)</div>
+        </div>
+        <button id="gen-close" class="px-2.5 py-1 rounded-full text-xs btn-ghost">Close</button>
+      </div>
+      <div class="panel-sub rounded-2xl p-4 space-y-2">
+        <div id="gen-output" class="mono text-sm font-medium ink break-all select-all"></div>
+        <div class="flex items-center justify-between text-[11px] ink-3">
+          <span id="gen-entropy">~128 bits entropy</span>
+          <span class="mono">Zero network calls</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button data-gen-mode="passphrase" class="gen-mode-btn flex-1 py-1.5 rounded-full text-xs font-medium btn-primary">Passphrase</button>
+        <button data-gen-mode="random" class="gen-mode-btn flex-1 py-1.5 rounded-full text-xs font-medium btn-ghost">Random Chars</button>
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex justify-between text-xs ink-2">
+          <span id="gen-len-label">Words: 5</span>
+          <span class="mono ink-3" id="gen-len-val">5</span>
+        </div>
+        <input id="gen-slider" type="range" min="4" max="8" value="5" class="w-full accent-current" />
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="gen-refresh" class="py-2 rounded-full text-xs font-medium btn-ghost">Regenerate</button>
+        <button id="gen-copy" class="py-2 rounded-full text-xs font-semibold btn-primary">Copy Concealed (30s)</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="flex-1 w-full">
+
+    <!-- ================================================================== -->
+    <!-- SURFACE 1: WEBSITE (rightpass.io) + WEB VAULT (vault.rightpass.io) -->
+    <!-- ================================================================== -->
+    <section id="view-site" class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-14">
+
+      <!-- Mode Switch: Marketing Site vs Standalone Web Vault (WASM) -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs mono ink-3">
+          <span class="w-2 h-2 rounded-full" style="background: var(--celadon);"></span>
+          <span id="site-origin-label">https://rightpass.io</span>
+        </div>
+        <div class="flex items-center p-0.5 rounded-full" style="background: var(--pill-bg); border: 1px solid var(--hair);">
+          <button id="site-mode-marketing" class="px-3 py-1 rounded-full text-xs font-medium btn-primary transition">Product Site</button>
+          <button id="site-mode-webvault" class="px-3 py-1 rounded-full text-xs font-medium ink-2 transition">Web Vault (WASM)</button>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 1A: MARKETING SITE -->
+      <div id="site-marketing-pane" class="space-y-14">
+
+        <!-- Hero Card -->
+        <div class="panel rounded-3xl overflow-hidden shadow-sm">
+          <div class="px-6 py-3.5 hair-b flex flex-wrap items-center justify-between gap-4" style="background: var(--surface-sub);">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold ink">RightPass</span>
+              <span class="text-[11px] mono ink-3">· Hostile-Server Password &amp; Agent Vault</span>
+            </div>
+            <div class="hidden md:flex items-center gap-6 text-xs font-medium ink-2">
+              <a href="#rp-platforms" class="hover:opacity-75">Platforms</a>
+              <a href="#rp-lanes" class="hover:opacity-75">Agent Broker</a>
+              <a href="#rp-arch" class="hover:opacity-75">Architecture</a>
+              <a href="#rp-download" class="hover:opacity-75">Download</a>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="open-webvault-cta" class="px-3 py-1 rounded-full text-xs font-medium btn-ghost transition">Web Vault</button>
+              <a href="#rp-download" class="px-3.5 py-1 rounded-full text-xs font-medium btn-primary transition">Get RightPass</a>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            <!-- Left: Real-Time 60fps Living Liquid Vault Sculpture -->
+            <div class="lg:col-span-7 flex flex-col items-center justify-center py-8 px-6" style="background: var(--hero-bg);">
+              <canvas id="liquid-canvas" width="440" height="350" class="w-full max-w-[380px] h-auto cursor-grab"></canvas>
+              <div class="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                <button data-orb="sealed" class="orb-btn px-3 py-1 rounded-full text-[11px] font-medium btn-primary transition">Sealed</button>
+                <button data-orb="unlocked" class="orb-btn px-3 py-1 rounded-full text-[11px] font-medium btn-ghost transition">Unlocked</button>
+                <button data-orb="signing" class="orb-btn px-3 py-1 rounded-full text-[11px] font-medium btn-ghost transition">Signing</button>
+                <button data-orb="agent" class="orb-btn px-3 py-1 rounded-full text-[11px] font-medium btn-ghost transition">Agent Request</button>
+                <button data-orb="syncing" class="orb-btn px-3 py-1 rounded-full text-[11px] font-medium btn-ghost transition">Syncing</button>
+              </div>
+            </div>
+
+            <!-- Right: Copy & Platform CTAs -->
+            <div class="lg:col-span-5 p-7 sm:p-10 space-y-5 flex flex-col justify-center">
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] mono ink-3 w-fit" style="background: var(--pill-bg);">
+                <span>One Rust Core · Zero-Trust Sync</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl font-semibold tracking-[-0.035em] leading-[1.08] ink">
+                Warm alabaster calm. Hostile-server cryptography.
+              </h1>
+              <p id="orb-copy" class="text-sm ink-2 leading-relaxed">
+                Your vault stays sealed in warm stillness until your trusted device unwraps it. One audited Rust core powers native autofill, passkeys, and a use-only credential broker for AI agents—so agents use credentials without ever reading them.
+              </p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button data-dl="RightPass-macOS-universal.dmg" class="px-5 py-2.5 rounded-full text-xs font-semibold btn-primary transition">Download for macOS</button>
+                <button data-jump-surface="win" class="px-3.5 py-2.5 rounded-full text-xs font-medium btn-ghost transition">Windows 11</button>
+                <button data-jump-surface="ios" class="px-3.5 py-2.5 rounded-full text-xs font-medium btn-ghost transition">iOS</button>
+                <button data-jump-surface="android" class="px-3.5 py-2.5 rounded-full text-xs font-medium btn-ghost transition">Android</button>
+              </div>
+              <div class="pt-4 hair-t grid grid-cols-3 gap-3 text-[11px]">
+                <div><div class="font-semibold ink mono">256-bit</div><div class="ink-3">Secret Key</div></div>
+                <div><div class="font-semibold ink mono">0 Bytes</div><div class="ink-3">To AI Models</div></div>
+                <div><div class="font-semibold ink mono">1 Core</div><div class="ink-3">Rust + UniFFI</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Four Native Platforms Strip -->
+        <div id="rp-platforms" class="space-y-5">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div class="text-[11px] mono uppercase tracking-wider ink-3">Native OS Credential Providers</div>
+              <h2 class="text-2xl font-semibold tracking-[-0.03em] ink mt-1">Built for every screen you trust.</h2>
+            </div>
+            <p class="text-xs ink-2">Click any platform to interact with its native RightPass interface mockup.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <button data-jump-surface="win" class="panel rounded-2xl p-5 text-left hover:opacity-95 transition flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold ink">Windows 11</span>
+                  <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">MSIX + COM</span>
+                </div>
+                <p class="text-xs ink-2 leading-relaxed">Tauri 2 Fluent Mica vault, native Windows 11 passkey plugin, `rightpassd` daemon, and MV3 browser bridge.</p>
+              </div>
+              <span class="text-xs font-medium ink">Open Windows 11 &rarr;</span>
+            </button>
+            <button data-jump-surface="mac" class="panel rounded-2xl p-5 text-left hover:opacity-95 transition flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold ink">macOS</span>
+                  <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">Swift + AX</span>
+                </div>
+                <p class="text-xs ink-2 leading-relaxed">Native Credential Provider extension, Swift Touch ID approval sheets, ⌥Space Quick Access, and SSH agent.</p>
+              </div>
+              <span class="text-xs font-medium ink">Open macOS &rarr;</span>
+            </button>
+            <button data-jump-surface="ios" class="panel rounded-2xl p-5 text-left hover:opacity-95 transition flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold ink">iOS</span>
+                  <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">SwiftUI</span>
+                </div>
+                <p class="text-xs ink-2 leading-relaxed">Native AutoFill extension for passwords &amp; passkeys, Dynamic Island status, and Face ID agent approvals.</p>
+              </div>
+              <span class="text-xs font-medium ink">Open iOS &rarr;</span>
+            </button>
+            <button data-jump-surface="android" class="panel rounded-2xl p-5 text-left hover:opacity-95 transition flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold ink">Android</span>
+                  <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">Compose</span>
+                </div>
+                <p class="text-xs ink-2 leading-relaxed">Material You 3 vault, Android Credential Manager passkeys, BiometricPrompt broker sign-off, and offline sync.</p>
+              </div>
+              <span class="text-xs font-medium ink">Open Android &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Four Trust Lanes (Agents Use, Never Read) -->
+        <div id="rp-lanes" class="space-y-5">
+          <div>
+            <div class="text-[11px] mono uppercase tracking-wider ink-3">Deterministic Policy Engine (`rp-policy`)</div>
+            <h2 class="text-2xl font-semibold tracking-[-0.03em] ink mt-1">Four Trust Lanes. Agents use credentials—never read them.</h2>
+            <p class="text-sm ink-2 mt-1 max-w-2xl">Default deny. No MCP tool returns a raw secret. Every broker execution requires a scoped grant or fresh owner approval on a trusted device.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="panel rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="drop-badge w-8 h-8 text-xs" style="background: linear-gradient(135deg, #E8F0EC, #9AC2B1);">L1</span>
+                <span class="text-[10px] mono ink-3">Human · Interactive</span>
+              </div>
+              <div class="text-sm font-semibold ink">Owner Native UI</div>
+              <p class="text-xs ink-2 leading-relaxed">Unlocked personal vault on your trusted device. The only lane allowed to reveal plaintext by default.</p>
+            </div>
+            <div class="panel rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="drop-badge w-8 h-8 text-xs" style="background: linear-gradient(135deg, #F4ECE0, #DFC092);">L2</span>
+                <span class="text-[10px] mono ink-3">Local Agent</span>
+              </div>
+              <div class="text-sm font-semibold ink">Paired Desktop Broker</div>
+              <p class="text-xs ink-2 leading-relaxed">Bound to an OS peer &amp; task session. Calls `run_profile` via MCP; `rightpassd` executes and returns redacted receipts.</p>
+            </div>
+            <div class="panel rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="drop-badge w-8 h-8 text-xs" style="background: linear-gradient(135deg, #ECEAF6, #B3A8D6);">L3</span>
+                <span class="text-[10px] mono ink-3">Unattended</span>
+              </div>
+              <div class="text-sm font-semibold ink">Agent-Only Vault</div>
+              <p class="text-xs ink-2 leading-relaxed">Enrolled machine identity on a dedicated node. Encrypted to machine key; zero path to your personal vault.</p>
+            </div>
+            <div class="panel rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="drop-badge w-8 h-8 text-xs" style="background: linear-gradient(135deg, #F8EAE4, #E09A80);">L4</span>
+                <span class="text-[10px] mono ink-3">Remote Agent</span>
+              </div>
+              <div class="text-sm font-semibold ink">Supervised Approval</div>
+              <p class="text-xs ink-2 leading-relaxed">No personal key sits on a cloud relay. Requests route to your phone for Face ID / BiometricPrompt sign-off.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Architecture Bento -->
+        <div id="rp-arch" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="panel rounded-2xl p-6 space-y-3">
+            <div class="text-[11px] mono ink-3">01 · HOSTILE SERVER</div>
+            <h3 class="text-base font-semibold ink">Signed Roster &amp; Checkpoints</h3>
+            <p class="text-xs ink-2 leading-relaxed">Cloudflare Workers front one Account Durable Object that orders signed, encrypted mutations. The server cannot add a device or roll a vault back unnoticed.</p>
+          </div>
+          <div class="panel rounded-2xl p-6 space-y-3">
+            <div class="text-[11px] mono ink-3">02 · RECOVERY WITHOUT ESCROW</div>
+            <h3 class="text-base font-semibold ink">256-Bit Emergency Kit</h3>
+            <p class="text-xs ink-2 leading-relaxed">Account Password + device-held Secret Key via OPAQUE bootstrap. Recover with an offline QR Emergency Kit or a trusted device—never email-only reset.</p>
+          </div>
+          <div class="panel rounded-2xl p-6 space-y-3">
+            <div class="text-[11px] mono ink-3">03 · DEVELOPER NATIVE</div>
+            <h3 class="text-base font-semibold ink">`rp` CLI, MCP &amp; SSH Agent</h3>
+            <p class="text-xs ink-2 leading-relaxed">One static Rust binary links `rp-core` directly. Sign Git commits, inject scoped runtime profiles, and audit every agent call with deterministic `receipt_id`s.</p>
+          </div>
+        </div>
+
+        <!-- Downloads -->
+        <div id="rp-download" class="panel rounded-3xl p-7 sm:p-9 space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div class="text-[11px] mono uppercase tracking-wider ink-3">Download RightPass</div>
+              <h2 class="text-2xl font-semibold tracking-[-0.03em] ink mt-1">Signed binaries. Reproducible provenance.</h2>
+            </div>
+            <span class="text-xs mono ink-3">Local-only mode available · No cloud account required</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <button data-dl="RightPass-macOS-universal.dmg (macOS 14+)" class="panel-sub rounded-2xl p-4 text-left hover:opacity-90 transition space-y-1.5">
+              <div class="text-sm font-semibold ink">macOS</div>
+              <div class="text-[11px] ink-3">Apple Silicon &amp; Intel</div>
+              <div class="text-xs font-medium ink pt-1">.dmg &darr;</div>
+            </button>
+            <button data-dl="RightPass-Win11-x64-arm64.msix (Windows 11)" class="panel-sub rounded-2xl p-4 text-left hover:opacity-90 transition space-y-1.5">
+              <div class="text-sm font-semibold ink">Windows 11</div>
+              <div class="text-[11px] ink-3">Passkey Plugin · MSIX</div>
+              <div class="text-xs font-medium ink pt-1">.msix &darr;</div>
+            </button>
+            <button data-dl="RightPass on iOS App Store (iOS 17+)" class="panel-sub rounded-2xl p-4 text-left hover:opacity-90 transition space-y-1.5">
+              <div class="text-sm font-semibold ink">iOS</div>
+              <div class="text-[11px] ink-3">iPhone &amp; iPad</div>
+              <div class="text-xs font-medium ink pt-1">App Store &nearr;</div>
+            </button>
+            <button data-dl="RightPass-Android.apk (Android 14+)" class="panel-sub rounded-2xl p-4 text-left hover:opacity-90 transition space-y-1.5">
+              <div class="text-sm font-semibold ink">Android</div>
+              <div class="text-[11px] ink-3">Credential Manager</div>
+              <div class="text-xs font-medium ink pt-1">Play / .apk &nearr;</div>
+            </button>
+            <button data-dl="brew install rightpass/tap/rp (CLI + rightpassd)" class="panel-sub rounded-2xl p-4 text-left hover:opacity-90 transition space-y-1.5">
+              <div class="text-sm font-semibold ink">CLI &amp; Linux</div>
+              <div class="text-[11px] ink-3">Static Rust `rp`</div>
+              <div class="text-xs font-medium ink pt-1">Copy cmd &rarr;</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 1B: STANDALONE WEB VAULT (https://vault.rightpass.io) -->
+      <div id="site-webvault-pane" class="hidden space-y-5">
+        <!-- Explicit Web Trust Notice (from 03_Web_Vault.md) -->
+        <div class="panel-sub rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs ink-2 leading-relaxed">
+            <span class="font-semibold ink">Standalone Web Vault (Rust/WASM Worker)</span> · Isolated origin <span class="mono ink">vault.rightpass.io</span> with zero third-party scripts. For OS passkeys, autofill, and agent brokerage, use the signed native app.
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="webvault-gen-btn" class="px-3 py-1 rounded-full text-xs font-medium btn-ghost">Generator</button>
+            <button id="webvault-lock-btn" class="px-3 py-1 rounded-full text-xs font-medium btn-primary">Lock Vault</button>
+          </div>
+        </div>
+
+        <div class="panel rounded-3xl overflow-hidden shadow-lg">
+          <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
+            <aside class="lg:col-span-3 hair-b lg:border-b-0 lg:hair-r p-4 space-y-4" style="background: var(--surface-sub);">
+              <input id="web-search" type="text" placeholder="Search encrypted vault…" class="w-full px-3.5 py-2 rounded-full text-xs ink focus:outline-none" style="background: var(--surface); border: 1px solid var(--hair);" />
+              <div id="web-item-list" class="space-y-1"></div>
+              <div class="pt-3 hair-t text-[11px] mono ink-3 space-y-1">
+                <div>IndexedDB Ciphertext · Synced</div>
+                <div>Checkpoint #1,482 · Verified</div>
+              </div>
+            </aside>
+            <div id="web-item-detail" class="lg:col-span-9 p-6 sm:p-8 flex flex-col justify-between"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SURFACE 2: WINDOWS 11 APP (TAURI 2 / FLUENT MICA / PASSKEY PLUGIN) -->
+    <!-- ================================================================== -->
+    <section id="view-win" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold tracking-[-0.02em] ink">Windows 11 Desktop App</h2>
+          <p class="text-xs ink-2">Tauri 2 Fluent Mica UI, right-aligned Windows caption controls, native MSIX Passkey Plugin, and `rightpassd` broker.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="win-open-gen" class="px-3 py-1.5 rounded-full text-xs font-medium btn-ghost transition">Generator</button>
+          <button id="win-open-approvals" class="px-3 py-1.5 rounded-full text-xs font-medium btn-primary transition">Agent Approvals (<span class="pending-count">1</span>)</button>
+        </div>
+      </div>
+
+      <!-- Windows 11 Desktop Stage -->
+      <div class="win-backdrop rounded-3xl p-3 sm:p-5 border border-[var(--hair)] space-y-3 shadow-inner">
+        <div class="win-mica rounded-xl overflow-hidden shadow-2xl border border-[var(--hair-strong)] relative">
+
+          <!-- Windows Native Agent Approval Dialog (Overlay) -->
+          <div id="win-approval-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4" style="background: rgba(12,12,13,0.38); backdrop-filter: blur(5px);">
+            <div id="win-approval-card" class="w-full max-w-md panel rounded-xl p-5 shadow-2xl space-y-4"></div>
+          </div>
+
+          <!-- Windows 11 Title Bar -->
+          <div class="h-10 pl-3.5 pr-0 hair-b flex items-center justify-between gap-3" style="background: color-mix(in srgb, var(--surface-sub) 92%, transparent);">
+            <div class="flex items-center gap-2 shrink-0">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2.2C16.9 2.2 20.4 5.7 20.4 10.7C20.4 16.1 16.3 21.6 12 21.8C7.7 21.6 3.6 16.1 3.6 10.7C3.6 5.7 7.1 2.2 12 2.2Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10.2" r="2.6" fill="currentColor"/><path d="M10.7 12.2L10.1 16.6H13.9L13.3 12.2H10.7Z" fill="currentColor"/></svg>
+              <span class="text-xs font-semibold ink">RightPass</span>
+              <span class="hidden sm:inline text-[10px] mono ink-3 px-1.5 py-0.5 rounded bg-[var(--pill-bg)]">rightpassd · Unlocked</span>
+            </div>
+
+            <div class="hidden md:flex items-center flex-1 max-w-sm">
+              <input id="win-search" type="text" placeholder="Search logins, passkeys, SSH keys… (Ctrl+K)" class="w-full h-7 px-3 rounded-md text-[11px] ink focus:outline-none" style="background: var(--surface); border: 1px solid var(--hair);" />
+            </div>
+
+            <div class="flex items-center h-full">
+              <div class="hidden xl:flex items-center gap-2.5 text-[10px] mono ink-3 pr-3">
+                <span>Passkey Plugin · Ready</span>
+                <span style="color: var(--celadon);">● DO Synced</span>
+              </div>
+              <button data-win-cap="min" class="w-11 h-10 flex items-center justify-center text-xs ink-2 hover:bg-[var(--pill-hover)]">&#x2013;</button>
+              <button data-win-cap="max" class="w-11 h-10 flex items-center justify-center text-[11px] ink-2 hover:bg-[var(--pill-hover)]">&#x25A1;</button>
+              <button data-win-cap="close" class="w-11 h-10 flex items-center justify-center text-xs ink-2 hover:bg-[#C42B1C] hover:text-white">&#x2715;</button>
+            </div>
+          </div>
+
+          <!-- 3-Pane Windows 11 Workspace -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
+            <!-- Left Vault & Category Sidebar -->
+            <aside class="lg:col-span-3 hair-b lg:border-b-0 lg:hair-r p-3 flex flex-col justify-between" style="background: color-mix(in srgb, var(--surface-sub) 78%, transparent);">
+              <div class="space-y-4">
+                <div>
+                  <div class="px-2 py-1 text-[11px] font-medium ink-3">Vaults</div>
+                  <div id="win-vault-nav" class="space-y-0.5"></div>
+                </div>
+                <div>
+                  <div class="px-2 py-1 text-[11px] font-medium ink-3">Categories</div>
+                  <div id="win-cat-nav" class="space-y-0.5"></div>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 hair-t px-2 space-y-1.5 text-[11px] ink-3">
+                <div class="flex justify-between"><span>Roster</span><span class="mono ink">4 Devices</span></div>
+                <div class="flex justify-between"><span>MV3 Extension</span><span class="mono" style="color: var(--celadon);">Connected</span></div>
+              </div>
+            </aside>
+
+            <!-- Middle Items Column -->
+            <div class="lg:col-span-4 hair-b lg:border-b-0 lg:hair-r flex flex-col" style="background: color-mix(in srgb, var(--surface) 92%, transparent);">
+              <div class="px-4 py-3 hair-b flex items-center justify-between text-xs">
+                <span id="win-list-heading" class="font-semibold ink">All Items</span>
+                <span id="win-list-count" class="mono text-[11px] ink-3">6</span>
+              </div>
+              <div id="win-item-list" class="flex-1 p-2 space-y-1 overflow-y-auto max-h-[530px] slim-scroll"></div>
+            </div>
+
+            <!-- Right Detail & Agent Policy Inspector -->
+            <div id="win-item-detail" class="lg:col-span-5 p-5 flex flex-col justify-between" style="background: var(--surface);"></div>
+          </div>
+        </div>
+
+        <!-- Windows 11 Centered Taskbar -->
+        <div class="h-11 rounded-xl px-4 flex items-center justify-between border border-[var(--hair)]" style="background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(20px);">
+          <div class="hidden sm:flex items-center gap-2 text-[11px] mono ink-3">
+            <span>rp-broker · Lane 2 Ready</span>
+          </div>
+          <div class="flex items-center gap-2 mx-auto sm:mx-0">
+            <div class="w-8 h-8 rounded-md flex items-center justify-center"><div class="grid grid-cols-2 gap-0.5"><span class="w-2 h-2 bg-[#4A90E2] rounded-[1px]"></span><span class="w-2 h-2 bg-[#4A90E2] rounded-[1px]"></span><span class="w-2 h-2 bg-[#4A90E2] rounded-[1px]"></span><span class="w-2 h-2 bg-[#4A90E2] rounded-[1px]"></span></div></div>
+            <div class="w-8 h-8 rounded-md flex flex-col items-center justify-center relative" style="background: var(--pill-bg);" title="RightPass">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2.2C16.9 2.2 20.4 5.7 20.4 10.7C20.4 16.1 16.3 21.6 12 21.8C7.7 21.6 3.6 16.1 3.6 10.7C3.6 5.7 7.1 2.2 12 2.2Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10.2" r="2.6" fill="currentColor"/><path d="M10.7 12.2L10.1 16.6H13.9L13.3 12.2H10.7Z" fill="currentColor"/></svg>
+              <span class="w-3.5 h-0.5 rounded-full bg-[var(--ink)] absolute bottom-0.5"></span>
+            </div>
+            <div class="w-8 h-8 rounded-md flex items-center justify-center ink-3 text-[11px] mono">&gt;_</div>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] ink-2">
+            <button id="win-tray-approval" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium btn-ghost">
+              <span class="w-1.5 h-1.5 rounded-full" style="background: var(--coral);"></span>Broker (<span class="pending-count">1</span>)
+            </button>
+            <div class="text-right leading-tight mono text-[10px]">
+              <div>9:41 AM</div>
+              <div class="ink-3">12/4/2026</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SURFACE 3: macOS APP (SWIFT NATIVE SURFACES / VIBRANCY / ⌥SPACE)   -->
+    <!-- ================================================================== -->
+    <section id="view-mac" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold tracking-[-0.02em] ink">macOS Desktop App</h2>
+          <p class="text-xs ink-2">Native macOS vibrancy sidebar, Swift Touch ID approval sheet (outside webview), ⌥Space Quick Access, and SSH agent.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mac-open-qa" class="px-3 py-1.5 rounded-full text-xs font-medium btn-ghost transition">Quick Access (⌥Space)</button>
+          <button id="mac-open-gen" class="px-3 py-1.5 rounded-full text-xs font-medium btn-ghost transition">Generator</button>
+          <button id="mac-open-approvals" class="px-3 py-1.5 rounded-full text-xs font-medium btn-primary transition">Touch ID Approvals (<span class="pending-count">1</span>)</button>
+        </div>
+      </div>
+
+      <!-- macOS Desktop Stage -->
+      <div class="mac-backdrop rounded-3xl overflow-hidden border border-[var(--hair)] shadow-inner relative">
+        <!-- macOS Menu Bar -->
+        <div class="h-7 px-4 flex items-center justify-between text-[11px] ink hair-b relative" style="background: color-mix(in srgb, var(--surface) 74%, transparent); backdrop-filter: blur(22px);">
+          <div class="flex items-center gap-4">
+            <span class="font-semibold">&#xF8FF;</span>
+            <span class="font-semibold">RightPass</span>
+            <span class="hidden sm:inline ink-2">Vault</span>
+            <span class="hidden sm:inline ink-2">Passkeys</span>
+            <span class="hidden sm:inline ink-2">Broker</span>
+            <span class="hidden md:inline ink-2">Window</span>
+          </div>
+          <div class="hidden md:block w-28 h-5 bg-[#121213] rounded-b-xl absolute left-1/2 -translate-x-1/2 top-0"></div>
+          <div class="flex items-center gap-3 mono text-[10px]">
+            <button id="mac-menubar-qa" class="flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-[var(--pill-hover)]">
+              <span class="w-2 h-2 rounded-full" style="background: var(--celadon);"></span>
+              <span class="hidden sm:inline">rightpassd</span>
+            </button>
+            <span class="ink-2">Fri Dec 4  9:41 AM</span>
+          </div>
+        </div>
+
+        <!-- macOS Quick Access (⌥Space) Overlay -->
+        <div id="mac-qa-overlay" class="hidden absolute inset-0 z-40 flex items-start justify-center pt-16 px-4" style="background: rgba(12,12,13,0.36); backdrop-filter: blur(5px);">
+          <div class="w-full max-w-md panel rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-4 py-3 hair-b flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold ink">RightPass Quick Access</span>
+              <button id="mac-qa-close" class="text-[10px] mono ink-3 px-2 py-0.5 rounded bg-[var(--pill-bg)]">ESC</button>
+            </div>
+            <div class="p-2 space-y-1">
+              <button data-qa-pick="cloudflare" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[var(--pill-bg)] flex items-center justify-between text-xs">
+                <div><div class="font-medium ink">Cloudflare Dashboard</div><div class="text-[11px] ink-3">Passkey + TOTP · adrian@rightpass.io</div></div>
+                <span class="mono text-[10px] ink-3">Fill ↵</span>
+              </button>
+              <button data-qa-pick="github" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[var(--pill-bg)] flex items-center justify-between text-xs">
+                <div><div class="font-medium ink">GitHub · Personal</div><div class="text-[11px] ink-3">Passkey + SSH ed25519</div></div>
+                <span class="mono text-[10px] ink-3">Fill ↵</span>
+              </button>
+              <button data-qa-pick="stripe" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[var(--pill-bg)] flex items-center justify-between text-xs">
+                <div><div class="font-medium ink">Stripe Production</div><div class="text-[11px] ink-3">Lane 2 Broker Profile · Use-Only</div></div>
+                <span class="mono text-[10px] ink-3">Inspect ↵</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- macOS Native Swift Touch ID Approval Sheet -->
+        <div id="mac-approval-modal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4" style="background: rgba(12,12,13,0.4); backdrop-filter: blur(5px);">
+          <div id="mac-approval-card" class="w-full max-w-md panel rounded-2xl p-5 shadow-2xl space-y-4"></div>
+        </div>
+
+        <div class="p-3 sm:p-5 space-y-4">
+          <div class="panel rounded-2xl overflow-hidden shadow-2xl border border-[var(--hair-strong)]">
+            <!-- macOS Unified Toolbar -->
+            <div class="h-11 px-4 hair-b flex items-center justify-between gap-3" style="background: color-mix(in srgb, var(--surface-sub) 88%, transparent);">
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="w-3 h-3 rounded-full bg-[#FF5F57]"></span>
+                <span class="w-3 h-3 rounded-full bg-[#FEBC2E]"></span>
+                <span class="w-3 h-3 rounded-full bg-[#28C840]"></span>
+                <span class="ml-3 text-xs font-semibold ink">RightPass</span>
+              </div>
+              <input id="mac-search" type="text" placeholder="Search vault…" class="hidden sm:block w-64 px-3 py-1 rounded-full text-xs ink focus:outline-none" style="background: var(--surface); border: 1px solid var(--hair);" />
+              <div class="flex items-center gap-3 text-[11px] mono ink-3">
+                <span>SSH Agent · On</span>
+                <span style="color: var(--celadon);">● Checkpoint #1,482</span>
+              </div>
+            </div>
+
+            <!-- 3-Pane macOS Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
+              <aside class="lg:col-span-3 hair-b lg:border-b-0 lg:hair-r p-3 flex flex-col justify-between mac-vibrancy">
+                <div class="space-y-4">
+                  <div>
+                    <div class="px-2.5 py-1 text-[11px] font-medium ink-3">Vaults</div>
+                    <div id="mac-vault-nav" class="space-y-0.5"></div>
+                  </div>
+                  <div>
+                    <div class="px-2.5 py-1 text-[11px] font-medium ink-3">Categories</div>
+                    <div id="mac-cat-nav" class="space-y-0.5"></div>
+                  </div>
+                </div>
+                <div class="mt-4 pt-3 hair-t px-2.5 space-y-1 text-[11px] ink-3">
+                  <div class="flex justify-between"><span>Provider Ext</span><span class="mono ink">macOS 15 AX</span></div>
+                  <div class="flex justify-between"><span>Secret Key</span><span class="mono ink">Secure Enclave</span></div>
+                </div>
+              </aside>
+
+              <div class="lg:col-span-4 hair-b lg:border-b-0 lg:hair-r flex flex-col" style="background: color-mix(in srgb, var(--surface) 95%, transparent);">
+                <div class="px-4 py-3 hair-b flex items-center justify-between text-xs">
+                  <span id="mac-list-heading" class="font-semibold ink">All Items</span>
+                  <span id="mac-list-count" class="mono text-[11px] ink-3">6</span>
+                </div>
+                <div id="mac-item-list" class="flex-1 p-2 space-y-1 overflow-y-auto max-h-[530px] slim-scroll"></div>
+              </div>
+
+              <div id="mac-item-detail" class="lg:col-span-5 p-5 flex flex-col justify-between" style="background: var(--surface);"></div>
+            </div>
+          </div>
+
+          <!-- macOS Dock -->
+          <div class="flex justify-center">
+            <div class="px-3 py-1.5 rounded-2xl flex items-center gap-3 border border-[var(--hair)]" style="background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(20px);">
+              <div class="w-8 h-8 rounded-xl panel-sub flex items-center justify-center text-xs ink-2">☺</div>
+              <div class="w-8 h-8 rounded-xl btn-primary flex items-center justify-center relative" title="RightPass">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2.2C16.9 2.2 20.4 5.7 20.4 10.7C20.4 16.1 16.3 21.6 12 21.8C7.7 21.6 3.6 16.1 3.6 10.7C3.6 5.7 7.1 2.2 12 2.2Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="10.2" r="2.6" fill="currentColor"/><path d="M10.7 12.2L10.1 16.6H13.9L13.3 12.2H10.7Z" fill="currentColor"/></svg>
+                <span class="w-1 h-1 rounded-full bg-current absolute -bottom-1"></span>
+              </div>
+              <div class="w-8 h-8 rounded-xl panel-sub flex items-center justify-center text-[11px] mono ink-2">&gt;_</div>
+              <div class="w-8 h-8 rounded-xl panel-sub flex items-center justify-center text-xs ink-2">⌘</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SURFACE 4: iOS APP (SWIFTUI / AUTOFILL EXT / FACE ID APPROVALS)    -->
+    <!-- ================================================================== -->
+    <section id="view-ios" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
+          <div class="space-y-2">
+            <div class="text-[11px] mono uppercase tracking-wider ink-3">iOS · SwiftUI + UniFFI Rust Core</div>
+            <h2 class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] ink">Native AutoFill &amp; Face ID brokerage.</h2>
+            <p class="text-sm ink-2 leading-relaxed">Runs the exact same Rust core via UniFFI with a cold-start `ASCredentialProvider` extension, offline SQLite vault, and Lock Screen Face ID sign-off for Lane 2 &amp; Lane 4 AI agent requests.</p>
+          </div>
+          <div class="space-y-2.5">
+            <button data-ios="vault" class="ios-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">Personal &amp; Dev Vaults</div><div class="text-xs ink-2 mt-0.5">Live TOTP codes, passkey metadata, and concealed copy.</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">Offline</span>
+            </button>
+            <button data-ios="autofill" class="ios-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">iOS AutoFill Extension</div><div class="text-xs ink-2 mt-0.5">Native passkey &amp; password sheet over Safari (`github.com`).</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">FIDO2</span>
+            </button>
+            <button data-ios="approve" class="ios-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">Face ID · Agent Approval</div><div class="text-xs ink-2 mt-0.5">Authorize `run_profile` on your trusted device; 0 B exposed to the model.</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">Lane 4</span>
+            </button>
+            <button data-ios="devices" class="ios-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">Signed Roster &amp; Emergency Kit</div><div class="text-xs ink-2 mt-0.5">Verify trusted devices and offline 256-bit Secret Key recovery.</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">4 Keys</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex justify-center">
+          <div class="iphone-frame w-full max-w-[375px] rounded-[54px] p-4 min-h-[700px] flex flex-col justify-between relative">
+            <div class="flex items-center justify-between px-3 pt-1 pb-2 text-[11px] font-semibold">
+              <span>9:41</span>
+              <div class="h-7 px-3 rounded-full bg-black text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#8FB9A8]"></span>
+                <span id="ios-island-label" class="text-[10px] font-medium">Vault · Unlocked</span>
+              </div>
+              <div class="flex items-center gap-1 text-[10px] mono"><span>5G</span><span>100%</span></div>
+            </div>
+
+            <div id="ios-body" class="flex-1 flex flex-col justify-between py-2 px-1.5 overflow-hidden"></div>
+
+            <div class="pt-2 hair-t mt-2">
+              <div class="grid grid-cols-4 gap-1 px-1 pb-2">
+                <button data-ios="vault" class="ios-tab py-1.5 rounded-xl text-[10px] font-medium transition btn-primary">Vault</button>
+                <button data-ios="autofill" class="ios-tab py-1.5 rounded-xl text-[10px] font-medium transition ink-2">AutoFill</button>
+                <button data-ios="approve" class="ios-tab py-1.5 rounded-xl text-[10px] font-medium transition ink-2">Approve</button>
+                <button data-ios="devices" class="ios-tab py-1.5 rounded-xl text-[10px] font-medium transition ink-2">Roster</button>
+              </div>
+              <div class="w-32 h-1 rounded-full bg-current opacity-20 mx-auto"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SURFACE 5: ANDROID APP (COMPOSE / CREDENTIAL MANAGER / BROKER)     -->
+    <!-- ================================================================== -->
+    <section id="view-android" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
+          <div class="space-y-2">
+            <div class="text-[11px] mono uppercase tracking-wider ink-3">Android · Jetpack Compose + UniFFI</div>
+            <h2 class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] ink">Material You calm. Credential Manager native.</h2>
+            <p class="text-sm ink-2 leading-relaxed">Native Android Credential Manager for passkeys and passwords, BiometricPrompt-gated agent approvals with redacted audit receipts, and verifiable Account Durable Object sync checkpoints.</p>
+          </div>
+          <div class="space-y-2.5">
+            <button data-and="vault" class="and-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">Material You Vault</div><div class="text-xs ink-2 mt-0.5">Searchable credentials, live 30s TOTP tiles, and quick generator FAB.</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">6 Items</span>
+            </button>
+            <button data-and="autofill" class="and-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">Credential Manager Sheet</div><div class="text-xs ink-2 mt-0.5">Native Android passkey sign-in for `cloudflare.com` with BiometricPrompt.</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">Passkey</span>
+            </button>
+            <button data-and="broker" class="and-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">Agent Broker &amp; Receipts</div><div class="text-xs ink-2 mt-0.5">Approve scoped workload calls and inspect immutable redacted receipts.</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">Audit</span>
+            </button>
+            <button data-and="sync" class="and-guide-btn w-full panel rounded-2xl p-4 text-left transition flex items-start justify-between gap-3">
+              <div><div class="text-sm font-semibold ink">Checkpoints &amp; Sync</div><div class="text-xs ink-2 mt-0.5">Signed Durable Object mutation log, local-only mode, and roster verification.</div></div>
+              <span class="text-[10px] mono ink-3 px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">DO #1482</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex justify-center">
+          <div class="android-frame w-full max-w-[375px] rounded-[42px] p-4 min-h-[700px] flex flex-col justify-between relative">
+            <div class="flex items-center justify-between px-2 pt-0.5 pb-2 text-[11px] mono opacity-75">
+              <span>09:41</span>
+              <span class="w-3.5 h-3.5 rounded-full bg-black inline-block"></span>
+              <span>5G · 91%</span>
+            </div>
+
+            <div id="android-body" class="flex-1 flex flex-col justify-between py-2 px-1 overflow-hidden"></div>
+
+            <div class="pt-2 hair-t mt-2">
+              <div class="grid grid-cols-4 gap-1 px-1 pb-2">
+                <button data-and="vault" class="and-tab py-1.5 rounded-full text-[11px] font-medium transition btn-primary">Vault</button>
+                <button data-and="autofill" class="and-tab py-1.5 rounded-full text-[11px] font-medium transition ink-2">Autofill</button>
+                <button data-and="broker" class="and-tab py-1.5 rounded-full text-[11px] font-medium transition ink-2">Broker</button>
+                <button data-and="sync" class="and-tab py-1.5 rounded-full text-[11px] font-medium transition ink-2">Sync</button>
+              </div>
+              <div class="w-24 h-1 rounded-full bg-current opacity-20 mx-auto"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+// ============================================================================
+// REAL-TIME 60FPS LIVING LIQUID VAULT SCULPTURE
+// ============================================================================
+let orbMode = 'sealed';
+let mx = 0, my = 0;
+
+function startLiquidVault() {
+  const canvas = document.getElementById('liquid-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const cx = w / 2, cy = h / 2;
+
+  canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    mx = ((e.clientX - r.left) / r.width - 0.5) * 32;
+    my = ((e.clientY - r.top) / r.height - 0.5) * 32;
+  });
+  canvas.addEventListener('mouseleave', () => { mx = 0; my = 0; });
+
+  const palettes = {
+    sealed:   { a: '#8FB9A8', b: '#DFC092', c: '#EAE7DF', spec: 'rgba(255,255,255,0.74)' },
+    unlocked: { a: '#6E9F8B', b: '#D4B07A', c: '#F4F1E8', spec: 'rgba(255,255,255,0.82)' },
+    signing:  { a: '#7DB2C9', b: '#A8D0C2', c: '#F4F7F8', spec: 'rgba(255,255,255,0.86)' },
+    agent:    { a: '#D97757', b: '#E5B27A', c: '#FAF0E6', spec: 'rgba(255,255,255,0.85)' },
+    syncing:  { a: '#8C7AA9', b: '#D8B49C', c: '#EFEBF5', spec: 'rgba(255,255,255,0.80)' },
+  };
+
+  function drawLobe(ox, oy, baseR, phase, amp, freq, grad) {
+    const steps = 96;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const r = baseR
+        + Math.sin(a * freq + phase) * amp
+        + Math.cos(a * (freq + 1) - phase * 1.3) * (amp * 0.65)
+        + Math.sin(a * (freq - 1) + phase * 0.7) * (amp * 0.45);
+      const px = ox + Math.cos(a) * r;
+      const py = oy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  let t = 0;
+  function frame() {
+    const speed = orbMode === 'syncing' ? 0.034 : orbMode === 'signing' ? 0.028 : orbMode === 'agent' ? 0.03 : 0.015;
+    const amp = orbMode === 'signing' ? 21 : orbMode === 'syncing' ? 18 : orbMode === 'agent' ? 17 : 12;
+    t += speed;
+
+    ctx.clearRect(0, 0, w, h);
+    const pal = palettes[orbMode] || palettes.sealed;
+
+    const sh = ctx.createRadialGradient(cx, cy + 136, 8, cx, cy + 136, 106);
+    sh.addColorStop(0, 'rgba(24,23,21,0.14)');
+    sh.addColorStop(1, 'rgba(24,23,21,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 136, 106, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const x1 = cx + Math.cos(t * 0.8) * 14 + mx * 0.45;
+    const y1 = cy + Math.sin(t * 0.9) * 10 + my * 0.45;
+    const g1 = ctx.createLinearGradient(x1 - 110, y1 - 100, x1 + 115, y1 + 115);
+    g1.addColorStop(0, pal.c); g1.addColorStop(0.5, pal.b); g1.addColorStop(1, pal.a);
+    ctx.save(); ctx.globalAlpha = 0.88; drawLobe(x1, y1, 102, t, amp, 3, g1); ctx.restore();
+
+    const x2 = cx - Math.cos(t * 0.95) * 18 + mx * 0.75;
+    const y2 = cy + Math.sin(t * 0.7) * 14 + my * 0.75;
+    const g2 = ctx.createRadialGradient(x2 - 36, y2 - 34, 12, x2 + 12, y2 + 18, 120);
+    g2.addColorStop(0, pal.spec); g2.addColorStop(0.45, pal.a); g2.addColorStop(1, pal.b);
+    ctx.save(); ctx.globalAlpha = 0.76; drawLobe(x2, y2, 82, -t * 1.15, amp * 0.95, 2, g2); ctx.restore();
+
+    const x3 = cx + Math.sin(t * 1.1) * 12 + mx;
+    const y3 = cy - Math.cos(t * 0.85) * 10 + my;
+    const g3 = ctx.createRadialGradient(x3 - 22, y3 - 24, 4, x3, y3, 68);
+    g3.addColorStop(0, 'rgba(255,255,255,0.92)'); g3.addColorStop(0.55, pal.c); g3.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save(); ctx.globalAlpha = 0.82; drawLobe(x3, y3, 52, t * 1.35, amp * 0.6, 3, g3); ctx.restore();
+
+    requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+// ============================================================================
+// RIGHTPASS DATA MODEL (GROUNDED IN CONSOLIDATED ARCHITECTURE PACK)
+// ============================================================================
+const VAULTS = [
+  { id: 'all', name: 'All Vaults', badge: '6' },
+  { id: 'personal', name: 'Personal Vault', badge: '3' },
+  { id: 'dev', name: 'Dev & Infra', badge: '2' },
+  { id: 'agent', name: 'Agent-Only (Lane 3)', badge: '1' },
+];
+
+const CATEGORIES = [
+  { id: 'all', name: 'All Categories' },
+  { id: 'passkey', name: 'Passkeys' },
+  { id: 'login', name: 'Logins & 2FA' },
+  { id: 'ssh', name: 'SSH Keys' },
+  { id: 'broker', name: 'Agent Profiles' },
+];
+
+const ITEMS = [
+  {
+    id: 'cloudflare', title: 'Cloudflare Dashboard', origin: 'dash.cloudflare.com',
+    username: 'adrian@rightpass.io', vault: 'dev', cat: 'passkey',
+    passkey: true, totpBase: '482910', ssh: null,
+    secretPreview: 'cf_••••••••••••••••••••••••9a4f',
+    secretFull: 'cf_live_84kP!m92Qx#vL7nR4wZ9a4f',
+    grad: 'linear-gradient(135deg, #F5E6D3, #DFB37C)', abbr: 'CF',
+    agentLane: 'Lane 2 · Use without seeing',
+    agentProfile: 'cloudflare-dns-deploy',
+    note: 'Synced to Account DO · Epoch 4 · Windows 11 & macOS Passkey registered.'
+  },
+  {
+    id: 'github', title: 'GitHub · Personal', origin: 'github.com',
+    username: 'adrian-dev', vault: 'dev', cat: 'ssh',
+    passkey: true, totpBase: '719304', ssh: 'SHA256:9f2cK8mQ1xR7pL4vN2wB8sT5yH3jD6gA',
+    secretPreview: 'ghp_••••••••••••••••••••••3c1e',
+    secretFull: 'ghp_9xK2mP7vQ4rL8nW1zB5cT6yH3c1e',
+    grad: 'linear-gradient(135deg, #E4E8EC, #A8B5C2)', abbr: 'GH',
+    agentLane: 'Lane 2 · SSH Agent Sign Only',
+    agentProfile: 'github-release-tag',
+    note: 'Hardware-backed ed25519 SSH signing via rightpassd; private key never leaves core.'
+  },
+  {
+    id: 'stripe', title: 'Stripe Production', origin: 'dashboard.stripe.com',
+    username: 'ops@rightpass.io', vault: 'personal', cat: 'broker',
+    passkey: true, totpBase: '205841', ssh: null,
+    secretPreview: 'rk_live_••••••••••••••••••7d2b',
+    secretFull: 'rk_live_51N9xP2mK8qR4vW7zL3cT9yH7d2b',
+    grad: 'linear-gradient(135deg, #E8E6F5, #ABA3D9)', abbr: 'ST',
+    agentLane: 'Lane 2 · Broker HTTP Proxy',
+    agentProfile: 'stripe-read-invoices',
+    note: 'Scoped read-only invoice connector. Agents receive redacted JSON, never the API key.'
+  },
+  {
+    id: 'fastmail', title: 'Fastmail Primary', origin: 'app.fastmail.com',
+    username: 'adrian@rightpass.io', vault: 'personal', cat: 'login',
+    passkey: true, totpBase: '834612', ssh: null,
+    secretPreview: '••••••••••••••••••••••••••••',
+    secretFull: 'cedar-velvet-harbor-quartz-84',
+    grad: 'linear-gradient(135deg, #E4F0EB, #8FB9A8)', abbr: 'FM',
+    agentLane: 'Denied (Personal Vault)',
+    agentProfile: 'none',
+    note: 'Protected by fail-closed policy. No agent lane has access to primary email.'
+  },
+  {
+    id: 'apple', title: 'Apple Account', origin: 'appleid.apple.com',
+    username: 'adrian@rightpass.io', vault: 'personal', cat: 'passkey',
+    passkey: true, totpBase: null, ssh: null,
+    secretPreview: '••••••••••••••••••••••••••••',
+    secretFull: 'alabaster-tide-lantern-maple-19',
+    grad: 'linear-gradient(135deg, #EFECE6, #C9C3B8)', abbr: 'AP',
+    agentLane: 'Denied (Owner Only)',
+    agentProfile: 'none',
+    note: 'Personal vault item. Reveal requires fresh owner unlock on trusted device.'
+  },
+  {
+    id: 'ci-deploy', title: 'Workers CI Deploy Token', origin: 'api.cloudflare.com',
+    username: 'machine:build-node-01', vault: 'agent', cat: 'broker',
+    passkey: false, totpBase: null, ssh: null,
+    secretPreview: 'rp_m3_••••••••••••••••••••8e10',
+    secretFull: 'rp_m3_tok_74aK9pL2mN5vX8cR1qW8e10',
+    grad: 'linear-gradient(135deg, #F6E5DE, #DF9478)', abbr: 'CI',
+    agentLane: 'Lane 3 · Unattended Workload',
+    agentProfile: 'workers-static-publish',
+    note: 'Stored in isolated Agent-Only Vault encrypted to build-node-01 machine key. Expires in 14d.'
+  }
+];
+
+let pendingApproval = {
+  id: 'req_9f2c8a',
+  agent: 'Claude Code (Local Peer · PID 4812)',
+  lane: 'Lane 2 · Local Agent, Interactive',
+  tool: 'run_profile("cloudflare-dns-deploy")',
+  exposure: 'Level 1 · Use without seeing (0 B secret exposed)',
+  reason: 'Publish TXT verification record for vault.rightpass.io',
+  expires: '58s',
+  status: 'pending', // pending | approved | denied
+  receipt: null
+};
+
+const RECEIPTS = [
+  { id: 'rcpt_41a9', tool: 'run_profile("stripe-read-invoices")', lane: 'Lane 2', status: 'ok', time: '09:14', note: '0 B exposed · 12 invoices returned' },
+  { id: 'rcpt_40e2', tool: 'ssh_sign("github.com")', lane: 'Lane 2', status: 'ok', time: '08:52', note: 'ed25519 commit signature' },
+  { id: 'rcpt_39b7', tool: 'reveal_item("fastmail")', lane: 'Lane 2', status: 'denied', time: '08:11', note: 'Policy default-deny · Personal vault' }
+];
+
+const DEVICES = [
+  { name: 'MacBook Pro 16" (M4)', role: 'Owner · Primary', key: 'ed25519:a4f9…21c0', active: true },
+  { name: 'Windows 11 Workstation', role: 'Trusted Desktop', key: 'ed25519:7c12…88e4', active: true },
+  { name: 'iPhone 16 Pro', role: 'Trusted Mobile', key: 'ed25519:3d80…5f19', active: true },
+  { name: 'Pixel 9 Pro', role: 'Trusted Mobile', key: 'ed25519:e91a…04b2', active: true },
+];
+
+// State
+let activeSurface = 'site';
+let selectedVault = 'all';
+let selectedCat = 'all';
+let selectedItemId = 'cloudflare';
+let searchQuery = '';
+let revealedIds = new Set();
+let iosTab = 'vault', iosAutoFillDone = false;
+let andTab = 'vault', andAutoFillDone = false, andOfflineMode = false;
+let genMode = 'passphrase';
+let totpSec = 24;
+
+let toastTimer = null;
+function showToast(msg) {
+  const box = document.getElementById('toast-box');
+  document.getElementById('toast-msg').textContent = msg;
+  box.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+}
+
+function getFilteredItems() {
+  return ITEMS.filter((it) => {
+    if (selectedVault !== 'all' && it.vault !== selectedVault) return false;
+    if (selectedCat !== 'all' && it.cat !== selectedCat) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      return it.title.toLowerCase().includes(q) || it.origin.toLowerCase().includes(q) || it.username.toLowerCase().includes(q);
+    }
+    return true;
+  });
+}
+
+function getTotpCode(base) {
+  if (!base) return null;
+  const n = (parseInt(base, 10) + Math.floor(Date.now() / 30000) * 137) % 1000000;
+  const s = String(n).padStart(6, '0');
+  return `${s.slice(0,3)} ${s.slice(3)}`;
+}
+
+function updatePendingBadges() {
+  const c = pendingApproval.status === 'pending' ? '1' : '0';
+  document.querySelectorAll('.pending-count').forEach((el) => { el.textContent = c; });
+}
+
+// ============================================================================
+// SURFACE SWITCHER & THEME
+// ============================================================================
+function switchSurface(surface) {
+  activeSurface = surface;
+  ['site', 'win', 'mac', 'ios', 'android'].forEach((s) => {
+    document.getElementById(`view-${s}`).classList.toggle('hidden', s !== surface);
+  });
+  document.querySelectorAll('.surface-tab').forEach((btn) => {
+    const isSel = btn.getAttribute('data-surface') === surface;
+    btn.className = isSel
+      ? 'surface-tab px-3 py-1 rounded-full text-xs font-medium transition whitespace-nowrap btn-primary'
+      : 'surface-tab px-3 py-1 rounded-full text-xs font-medium transition whitespace-nowrap ink-2 hover:opacity-80';
+  });
+  if (surface === 'win') renderDesktop('win');
+  if (surface === 'mac') renderDesktop('mac');
+  if (surface === 'ios') renderIos();
+  if (surface === 'android') renderAndroid();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.querySelectorAll('.surface-tab').forEach((btn) => btn.addEventListener('click', () => switchSurface(btn.getAttribute('data-surface'))));
+document.getElementById('brand-home-btn').addEventListener('click', () => switchSurface('site'));
+document.querySelectorAll('[data-jump-surface]').forEach((btn) => btn.addEventListener('click', () => switchSurface(btn.getAttribute('data-jump-surface'))));
+document.getElementById('theme-toggle').addEventListener('click', (e) => {
+  const dark = document.documentElement.classList.toggle('dark');
+  e.target.textContent = dark ? 'Light' : 'Dark';
+});
+
+// ============================================================================
+// SITE & WEB VAULT
+// ============================================================================
+const ORB_COPY = {
+  sealed: 'Your vault stays sealed in warm stillness until your trusted device unwraps it. Keys stay zeroized in RAM when locked.',
+  unlocked: 'Unlocked locally inside rightpassd. One audited Rust core handles matching, TOTP, and encrypted SQLite transactions.',
+  signing: 'WebAuthn passkey or ed25519 SSH signature in flight—private keys never leave the Rust crypto boundary.',
+  agent: 'A Lane 2 or Lane 4 AI agent requested a scoped profile. Awaiting your explicit Face ID or Touch ID approval—0 B secret exposed.',
+  syncing: 'Signed, encrypted mutations appending to your Cloudflare Account Durable Object with verified roster checkpoints.'
+};
+
+document.querySelectorAll('.orb-btn').forEach((btn) => btn.addEventListener('click', () => {
+  orbMode = btn.getAttribute('data-orb');
+  document.getElementById('orb-copy').textContent = ORB_COPY[orbMode];
+  document.querySelectorAll('.orb-btn').forEach((b) => { b.className = 'orb-btn px-3 py-1 rounded-full text-[11px] font-medium btn-ghost transition'; });
+  btn.className = 'orb-btn px-3 py-1 rounded-full text-[11px] font-medium btn-primary transition';
+}));
+
+document.querySelectorAll('[data-dl]').forEach((btn) => btn.addEventListener('click', () => {
+  showToast(`Prepared download: ${btn.getAttribute('data-dl')}`);
+}));
+
+function setSiteMode(mode) {
+  const isWeb = mode === 'webvault';
+  document.getElementById('site-marketing-pane').classList.toggle('hidden', isWeb);
+  document.getElementById('site-webvault-pane').classList.toggle('hidden', !isWeb);
+  document.getElementById('site-origin-label').textContent = isWeb ? 'https://vault.rightpass.io' : 'https://rightpass.io';
+  document.getElementById('site-mode-marketing').className = !isWeb ? 'px-3 py-1 rounded-full text-xs font-medium btn-primary transition' : 'px-3 py-1 rounded-full text-xs font-medium ink-2 transition';
+  document.getElementById('site-mode-webvault').className = isWeb ? 'px-3 py-1 rounded-full text-xs font-medium btn-primary transition' : 'px-3 py-1 rounded-full text-xs font-medium ink-2 transition';
+  if (isWeb) renderWebVault();
+}
+
+document.getElementById('site-mode-marketing').addEventListener('click', () => setSiteMode('marketing'));
+document.getElementById('site-mode-webvault').addEventListener('click', () => setSiteMode('webvault'));
+document.getElementById('open-webvault-cta').addEventListener('click', () => setSiteMode('webvault'));
+document.getElementById('webvault-gen-btn').addEventListener('click', openGenerator);
+document.getElementById('webvault-lock-btn').addEventListener('click', () => showToast('Web Vault WASM worker zeroized & locked'));
+document.getElementById('web-search').addEventListener('input', (e) => { searchQuery = e.target.value; renderWebVault(); });
+
+function renderWebVault() {
+  const listEl = document.getElementById('web-item-list');
+  const filtered = getFilteredItems();
+  listEl.innerHTML = filtered.map((it) => `
+    <button data-web-item="${it.id}" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition" style="${it.id === selectedItemId ? 'background: var(--pill-bg);' : ''}">
+      <span class="drop-badge w-8 h-8 text-[11px] shrink-0" style="background: ${it.grad};">${it.abbr}</span>
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-semibold ink truncate">${it.title}</div>
+        <div class="text-[11px] ink-3 truncate">${it.username}</div>
+      </div>
+    </button>
+  `).join('');
+  listEl.querySelectorAll('[data-web-item]').forEach((b) => b.addEventListener('click', () => {
+    selectedItemId = b.getAttribute('data-web-item');
+    renderWebVault();
+  }));
+  renderDetailInto(document.getElementById('web-item-detail'), 'web');
+}
+
+// ============================================================================
+// DESKTOP RENDERER (WINDOWS 11 & macOS)
+// ============================================================================
+function renderDetailInto(container, platform) {
+  const it = ITEMS.find((x) => x.id === selectedItemId) || ITEMS[0];
+  const isRev = revealedIds.has(it.id);
+  const totp = getTotpCode(it.totpBase);
+
+  container.innerHTML = `
+    <div class="space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+          <span class="drop-badge w-12 h-12 text-sm shrink-0" style="background: ${it.grad};">${it.abbr}</span>
+          <div>
+            <h3 class="text-base font-semibold tracking-[-0.02em] ink">${it.title}</h3>
+            <div class="text-xs mono ink-3">${it.origin}</div>
+          </div>
+        </div>
+        ${it.passkey ? `<span class="px-2.5 py-1 rounded-full text-[10px] mono ink" style="background: var(--pill-bg);">Passkey Ready</span>` : ''}
+      </div>
+
+      <div class="panel-sub rounded-2xl divide-y divide-[var(--hair)]">
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div><div class="text-[10px] uppercase tracking-wider ink-3">Username</div><div class="text-xs font-medium ink mt-0.5">${it.username}</div></div>
+          <button data-copy-txt="${it.username}" class="px-2.5 py-1 rounded-full text-[11px] btn-ghost">Copy</button>
+        </div>
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] uppercase tracking-wider ink-3">Secret / Token</div>
+            <div class="text-xs mono ink mt-0.5 truncate">${isRev ? it.secretFull : it.secretPreview}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-toggle-rev="${it.id}" class="px-2.5 py-1 rounded-full text-[11px] btn-ghost">${isRev ? 'Hide' : 'Reveal'}</button>
+            <button data-copy-secret="${it.title}" class="px-2.5 py-1 rounded-full text-[11px] btn-primary">Copy</button>
+          </div>
+        </div>
+        ${totp ? `
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider ink-3">One-Time Code (TOTP)</div>
+            <div class="text-base font-semibold mono ink mt-0.5 tracking-wider">${totp} <span class="text-[11px] font-normal ink-3 ml-1">${totpSec}s</span></div>
+          </div>
+          <button data-copy-txt="${totp}" class="px-2.5 py-1 rounded-full text-[11px] btn-ghost">Copy Code</button>
+        </div>` : ''}
+        ${it.ssh ? `
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] uppercase tracking-wider ink-3">SSH Agent Fingerprint (ed25519)</div>
+            <div class="text-[11px] mono ink mt-0.5 truncate">${it.ssh}</div>
+          </div>
+          <span class="text-[10px] mono px-2 py-0.5 rounded-full" style="background: var(--pill-bg); color: var(--celadon);">Loaded</span>
+        </div>` : ''}
+      </div>
+
+      <!-- Agent Policy Boundary Box -->
+      <div class="panel rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold ink">Agent Broker Policy</span>
+          <span class="mono text-[10px] ink-3">${it.agentLane}</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] ink-2">
+          <span>Allowed MCP Profile</span>
+          <span class="mono ink">${it.agentProfile}</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] ink-2">
+          <span>Plaintext to Model</span>
+          <span class="mono" style="color: var(--celadon);">0 Bytes (Blocked)</span>
+        </div>
+      </div>
+
+      <p class="text-[11px] ink-3 leading-relaxed">${it.note}</p>
+    </div>
+
+    <div class="pt-4 mt-4 hair-t flex items-center justify-between text-[11px] mono ink-3">
+      <span>Item Key Epoch · 4</span>
+      <span>AD Bound · AEAD Verified</span>
+    </div>
+  `;
+
+  container.querySelectorAll('[data-toggle-rev]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.getAttribute('data-toggle-rev');
+    if (revealedIds.has(id)) revealedIds.delete(id); else revealedIds.add(id);
+    if (platform === 'web') renderWebVault(); else renderDesktop(platform);
+  }));
+  container.querySelectorAll('[data-copy-txt]').forEach((b) => b.addEventListener('click', () => {
+    showToast(`Copied "${b.getAttribute('data-copy-txt')}" (concealed clipboard · clears in 30s)`);
+  }));
+  container.querySelectorAll('[data-copy-secret]').forEach((b) => b.addEventListener('click', () => {
+    showToast(`Copied secret for ${b.getAttribute('data-copy-secret')} (concealed · clears in 30s)`);
+  }));
+}
+
+function renderDesktop(platform) {
+  const isWin = platform === 'win';
+  const rClass = isWin ? 'rounded-lg' : 'rounded-xl';
+
+  // Vault nav
+  const vNav = document.getElementById(`${platform}-vault-nav`);
+  vNav.innerHTML = VAULTS.map((v) => {
+    const sel = v.id === selectedVault;
+    return `
+      <button data-${platform}-vault="${v.id}" class="w-full flex items-center justify-between px-2.5 py-2 ${rClass} text-xs transition relative" style="${sel ? 'background: var(--pill-bg);' : ''}">
+        ${isWin && sel ? '<span class="w-0.5 h-4 rounded-full bg-[var(--ink)] absolute left-0.5"></span>' : ''}
+        <span class="${sel ? 'font-semibold ink' : 'ink-2'} truncate">${v.name}</span>
+        <span class="mono text-[10px] ink-3">${v.badge}</span>
+      </button>
+    `;
+  }).join('');
+  vNav.querySelectorAll(`[data-${platform}-vault]`).forEach((b) => b.addEventListener('click', () => {
+    selectedVault = b.getAttribute(`data-${platform}-vault`);
+    renderDesktop('win'); renderDesktop('mac');
+  }));
+
+  // Cat nav
+  const cNav = document.getElementById(`${platform}-cat-nav`);
+  cNav.innerHTML = CATEGORIES.map((c) => {
+    const sel = c.id === selectedCat;
+    return `
+      <button data-${platform}-cat="${c.id}" class="w-full flex items-center justify-between px-2.5 py-1.5 ${rClass} text-xs transition" style="${sel ? 'background: var(--pill-bg);' : ''}">
+        <span class="${sel ? 'font-semibold ink' : 'ink-2'}">${c.name}</span>
+      </button>
+    `;
+  }).join('');
+  cNav.querySelectorAll(`[data-${platform}-cat]`).forEach((b) => b.addEventListener('click', () => {
+    selectedCat = b.getAttribute(`data-${platform}-cat`);
+    renderDesktop('win'); renderDesktop('mac');
+  }));
+
+  // Items
+  const filtered = getFilteredItems();
+  document.getElementById(`${platform}-list-count`).textContent = String(filtered.length);
+  const vObj = VAULTS.find((v) => v.id === selectedVault);
+  document.getElementById(`${platform}-list-heading`).textContent = vObj ? vObj.name : 'All Items';
+
+  const listEl = document.getElementById(`${platform}-item-list`);
+  listEl.innerHTML = filtered.map((it) => {
+    const sel = it.id === selectedItemId;
+    return `
+      <button data-${platform}-item="${it.id}" class="w-full flex items-center gap-2.5 px-3 py-2.5 ${rClass} text-left transition" style="${sel ? 'background: var(--pill-bg);' : ''}">
+        <span class="drop-badge w-8 h-8 text-[11px] shrink-0" style="background: ${it.grad};">${it.abbr}</span>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-semibold ink truncate">${it.title}</div>
+          <div class="text-[11px] ink-3 truncate">${it.username}</div>
+        </div>
+        ${it.passkey ? '<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: var(--celadon);" title="Passkey"></span>' : ''}
+      </button>
+    `;
+  }).join('');
+  listEl.querySelectorAll(`[data-${platform}-item]`).forEach((b) => b.addEventListener('click', () => {
+    selectedItemId = b.getAttribute(`data-${platform}-item`);
+    renderDesktop('win'); renderDesktop('mac');
+  }));
+
+  renderDetailInto(document.getElementById(`${platform}-item-detail`), platform);
+}
+
+// Search hooks
+['win', 'mac'].forEach((p) => {
+  document.getElementById(`${p}-search`).addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderDesktop(p);
+  });
+});
+
+// Native Approval Modals (Win & Mac)
+function renderApprovalModal(platform) {
+  const modal = document.getElementById(`${platform}-approval-modal`);
+  const card = document.getElementById(`${platform}-approval-card`);
+  const bioLabel = platform === 'mac' ? 'Approve with Touch ID' : 'Approve with Windows Hello';
+  const surfaceTag = platform === 'mac' ? 'Native Swift Sheet · Outside Webview' : 'Native Windows Dialog · Outside Webview';
+
+  card.innerHTML = `
+    <div class="flex items-center justify-between">
+      <span class="text-[10px] mono uppercase tracking-wider ink-3">${surfaceTag}</span>
+      <button id="${platform}-apr-close" class="text-xs ink-3 hover:opacity-75">Close</button>
+    </div>
+    <div class="space-y-1">
+      <div class="text-sm font-semibold ink">Agent Credential Broker Request</div>
+      <div class="text-xs ink-2">${pendingApproval.agent}</div>
+    </div>
+    <div class="panel-sub rounded-xl p-3.5 space-y-2 text-xs">
+      <div class="flex justify-between"><span class="ink-3">Operation</span><span class="mono ink">${pendingApproval.tool}</span></div>
+      <div class="flex justify-between"><span class="ink-3">Lane</span><span class="ink">${pendingApproval.lane}</span></div>
+      <div class="flex justify-between"><span class="ink-3">Exposure</span><span class="mono" style="color: var(--celadon);">Use-Only (0 B)</span></div>
+      <div class="pt-2 hair-t text-[11px] ink-2"><span class="ink-3">Agent reason (informational only):</span> "${pendingApproval.reason}"</div>
+    </div>
+    ${pendingApproval.status === 'pending' ? `
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="${platform}-apr-ok" class="py-2.5 rounded-full text-xs font-semibold btn-primary">${bioLabel}</button>
+        <button id="${platform}-apr-no" class="py-2.5 rounded-full text-xs font-medium btn-ghost">Deny</button>
+      </div>
+    ` : `
+      <div class="panel-sub rounded-xl p-3 text-center space-y-1">
+        <div class="text-xs font-semibold ink uppercase">${pendingApproval.status === 'approved' ? 'Executed · Redacted Receipt Issued' : 'Denied · Policy Logged'}</div>
+        <div class="text-[11px] mono ink-3">${pendingApproval.receipt || 'No secret released'}</div>
+        <button id="${platform}-apr-reset" class="text-[11px] ink-2 underline pt-1">Reset Demo Request</button>
+      </div>
+    `}
+  `;
+  modal.classList.remove('hidden');
+
+  document.getElementById(`${platform}-apr-close`).addEventListener('click', () => modal.classList.add('hidden'));
+  const ok = document.getElementById(`${platform}-apr-ok`);
+  if (ok) ok.addEventListener('click', () => {
+    pendingApproval.status = 'approved';
+    pendingApproval.receipt = 'receipt_id: rcpt_9f2c · status: ok · 0 B exposed';
+    RECEIPTS.unshift({ id: 'rcpt_9f2c', tool: pendingApproval.tool, lane: 'Lane 2', status: 'ok', time: '09:41', note: 'Approved via Owner Biometric · 0 B exposed' });
+    updatePendingBadges();
+    renderApprovalModal(platform);
+  });
+  const no = document.getElementById(`${platform}-apr-no`);
+  if (no) no.addEventListener('click', () => {
+    pendingApproval.status = 'denied';
+    pendingApproval.receipt = 'receipt_id: rcpt_9f2d · status: denied';
+    updatePendingBadges();
+    renderApprovalModal(platform);
+  });
+  const rs = document.getElementById(`${platform}-apr-reset`);
+  if (rs) rs.addEventListener('click', () => {
+    pendingApproval.status = 'pending';
+    pendingApproval.receipt = null;
+    updatePendingBadges();
+    renderApprovalModal(platform);
+  });
+}
+
+document.getElementById('win-open-approvals').addEventListener('click', () => renderApprovalModal('win'));
+document.getElementById('win-tray-approval').addEventListener('click', () => renderApprovalModal('win'));
+document.getElementById('mac-open-approvals').addEventListener('click', () => renderApprovalModal('mac'));
+document.getElementById('win-open-gen').addEventListener('click', openGenerator);
+document.getElementById('mac-open-gen').addEventListener('click', openGenerator);
+document.querySelectorAll('[data-win-cap]').forEach((b) => b.addEventListener('click', () => showToast('rightpassd continues running quietly in the Windows system tray')));
+
+// macOS Quick Access
+document.getElementById('mac-open-qa').addEventListener('click', () => document.getElementById('mac-qa-overlay').classList.remove('hidden'));
+document.getElementById('mac-menubar-qa').addEventListener('click', () => document.getElementById('mac-qa-overlay').classList.remove('hidden'));
+document.getElementById('mac-qa-close').addEventListener('click', () => document.getElementById('mac-qa-overlay').classList.add('hidden'));
+document.querySelectorAll('[data-qa-pick]').forEach((b) => b.addEventListener('click', () => {
+  selectedItemId = b.getAttribute('data-qa-pick');
+  document.getElementById('mac-qa-overlay').classList.add('hidden');
+  renderDesktop('mac');
+  showToast('Selected via Quick Access · Ready to fill over native messaging');
+}));
+
+// ============================================================================
+// iOS RENDERER
+// ============================================================================
+function renderIos() {
+  const el = document.getElementById('ios-body');
+  const island = document.getElementById('ios-island-label');
+
+  document.querySelectorAll('.ios-tab').forEach((b) => {
+    const sel = b.getAttribute('data-ios') === iosTab;
+    b.className = sel ? 'ios-tab py-1.5 rounded-xl text-[10px] font-medium transition btn-primary' : 'ios-tab py-1.5 rounded-xl text-[10px] font-medium transition ink-2';
+  });
+  document.querySelectorAll('.ios-guide-btn').forEach((b) => {
+    b.style.borderColor = b.getAttribute('data-ios') === iosTab ? 'var(--ink)' : 'var(--hair)';
+  });
+
+  if (iosTab === 'vault') {
+    island.textContent = 'Vault · Unlocked';
+    el.innerHTML = `
+      <div class="space-y-3 overflow-y-auto slim-scroll pr-0.5">
+        <div class="flex items-center justify-between">
+          <div class="text-base font-semibold ink">Vault</div>
+          <button id="ios-gen-btn" class="px-2.5 py-1 rounded-full text-[11px] btn-ghost">Generate</button>
+        </div>
+        <div class="space-y-1.5">
+          ${ITEMS.slice(0, 5).map((it) => `
+            <div data-ios-copy="${it.title}" class="panel rounded-2xl p-3 flex items-center justify-between gap-2.5 cursor-pointer hover:opacity-90">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="drop-badge w-9 h-9 text-[11px] shrink-0" style="background: ${it.grad};">${it.abbr}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold ink truncate">${it.title}</div>
+                  <div class="text-[11px] ink-3 truncate">${it.username}</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                ${it.totpBase ? `<div class="text-[11px] mono font-semibold ink">${getTotpCode(it.totpBase)}</div><div class="text-[9px] mono ink-3">${totpSec}s</div>` : `<span class="text-[10px] mono ink-3">Passkey</span>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="text-[10px] mono text-center ink-3 pt-2">UniFFI Rust Core · Offline SQLite</div>
+    `;
+    document.getElementById('ios-gen-btn').addEventListener('click', openGenerator);
+    el.querySelectorAll('[data-ios-copy]').forEach((c) => c.addEventListener('click', () => showToast(`Copied ${c.getAttribute('data-ios-copy')} credential (concealed)`)));
+  } else if (iosTab === 'autofill') {
+    island.textContent = iosAutoFillDone ? 'Passkey Signed ✓' : 'AutoFill · github.com';
+    el.innerHTML = `
+      <div class="flex-1 flex flex-col justify-between">
+        <div class="panel-sub rounded-2xl p-3 space-y-2 mt-2">
+          <div class="text-[11px] mono ink-3 text-center">safari · github.com/login</div>
+          <div class="h-16 rounded-xl panel flex items-center justify-center text-xs ink-2">Sign in to GitHub</div>
+        </div>
+        <div class="panel rounded-3xl p-4 space-y-3 shadow-lg mb-1">
+          <div class="flex items-center justify-between text-[11px] ink-3">
+            <span>RightPass · ASCredentialProvider</span>
+            <span class="mono">FIDO2</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="drop-badge w-10 h-10 text-xs shrink-0" style="background: linear-gradient(135deg, #E4E8EC, #A8B5C2);">GH</span>
+            <div>
+              <div class="text-xs font-semibold ink">adrian-dev</div>
+              <div class="text-[11px] ink-3">Passkey · github.com</div>
+            </div>
+          </div>
+          ${iosAutoFillDone ? `
+            <div class="py-2.5 rounded-full btn-primary text-center text-xs font-semibold">Signed In with Face ID ✓</div>
+            <button id="ios-af-reset" class="w-full text-[11px] ink-3">Reset Demo</button>
+          ` : `
+            <button id="ios-af-go" class="w-full py-2.5 rounded-full btn-primary text-xs font-semibold">Continue with Face ID</button>
+          `}
+        </div>
+      </div>
+    `;
+    const go = document.getElementById('ios-af-go'); if (go) go.addEventListener('click', () => { iosAutoFillDone = true; renderIos(); });
+    const rs = document.getElementById('ios-af-reset'); if (rs) rs.addEventListener('click', () => { iosAutoFillDone = false; renderIos(); });
+  } else if (iosTab === 'approve') {
+    island.textContent = pendingApproval.status === 'approved' ? 'Approved · 0 B' : 'Lane 2 Request';
+    el.innerHTML = `
+      <div class="flex-1 flex flex-col justify-center">
+        <div class="text-center mb-6">
+          <div class="text-5xl font-semibold tracking-tight ink">9:41</div>
+          <div class="text-xs ink-3 mt-1">Friday, December 4</div>
+        </div>
+        <div class="rounded-3xl panel p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold ink">Agent Broker Approval</span>
+            <span class="text-[10px] mono ink-3">${pendingApproval.expires}</span>
+          </div>
+          <div class="text-[11px] ink-2">${pendingApproval.agent}</div>
+          <div class="panel-sub rounded-xl p-2.5 text-[11px] mono ink">${pendingApproval.tool}</div>
+          <p class="text-[11px] ink-3 leading-relaxed">Exposure: Use without seeing (0 B). Reason: "${pendingApproval.reason}"</p>
+          ${pendingApproval.status === 'pending' ? `
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="ios-apr-ok" class="py-2.5 rounded-full btn-primary text-xs font-semibold">Face ID · Allow</button>
+              <button id="ios-apr-no" class="py-2.5 rounded-full btn-ghost text-xs font-medium">Deny</button>
+            </div>
+          ` : `
+            <div class="py-2 text-center rounded-full btn-primary text-xs font-semibold">${pendingApproval.status === 'approved' ? 'Signed with Face ID ✓' : 'Request Denied'}</div>
+            <button id="ios-apr-rst" class="w-full text-[11px] ink-3">Reset</button>
+          `}
+        </div>
+      </div>
+    `;
+    const ok = document.getElementById('ios-apr-ok'); if (ok) ok.addEventListener('click', () => { pendingApproval.status = 'approved'; pendingApproval.receipt = 'rcpt_9f2c · ok'; updatePendingBadges(); renderIos(); });
+    const no = document.getElementById('ios-apr-no'); if (no) no.addEventListener('click', () => { pendingApproval.status = 'denied'; updatePendingBadges(); renderIos(); });
+    const rs = document.getElementById('ios-apr-rst'); if (rs) rs.addEventListener('click', () => { pendingApproval.status = 'pending'; updatePendingBadges(); renderIos(); });
+  } else {
+    island.textContent = 'Roster · 4 Devices';
+    el.innerHTML = `
+      <div class="space-y-3">
+        <div class="text-xs font-semibold ink">Signed Device Roster</div>
+        <div class="space-y-2">
+          ${DEVICES.map((d, idx) => `
+            <div class="panel rounded-2xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold ink truncate">${d.name}</div>
+                <div class="text-[10px] mono ink-3">${d.key}</div>
+              </div>
+              <button data-revoke="${idx}" class="px-2 py-0.5 rounded-full text-[10px] btn-ghost">${d.active ? 'Trusted' : 'Revoked'}</button>
+            </div>
+          `).join('')}
+        </div>
+        <div class="panel-sub rounded-2xl p-3.5 space-y-1">
+          <div class="text-xs font-semibold ink">256-Bit Emergency Kit</div>
+          <div class="text-[11px] ink-2">Stored offline via QR. Zero server escrow or email reset.</div>
+        </div>
+      </div>
+      <div class="text-[10px] mono text-center ink-3">Signed Roster Verified · Epoch 4</div>
+    `;
+    el.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', () => {
+      const i = Number(b.getAttribute('data-revoke'));
+      DEVICES[i].active = !DEVICES[i].active;
+      showToast(DEVICES[i].active ? `Restored ${DEVICES[i].name} to roster` : `Revoked ${DEVICES[i].name} — signed roster updated`);
+      renderIos();
+    }));
+  }
+}
+
+document.querySelectorAll('[data-ios]').forEach((b) => b.addEventListener('click', () => { iosTab = b.getAttribute('data-ios'); renderIos(); }));
+
+// ============================================================================
+// ANDROID RENDERER
+// ============================================================================
+function renderAndroid() {
+  const el = document.getElementById('android-body');
+  document.querySelectorAll('.and-tab').forEach((b) => {
+    const sel = b.getAttribute('data-and') === andTab;
+    b.className = sel ? 'and-tab py-1.5 rounded-full text-[11px] font-medium transition btn-primary' : 'and-tab py-1.5 rounded-full text-[11px] font-medium transition ink-2';
+  });
+  document.querySelectorAll('.and-guide-btn').forEach((b) => {
+    b.style.borderColor = b.getAttribute('data-and') === andTab ? 'var(--ink)' : 'var(--hair)';
+  });
+
+  if (andTab === 'vault') {
+    el.innerHTML = `
+      <div class="space-y-3 overflow-y-auto slim-scroll">
+        <div class="flex items-center justify-between">
+          <div><div class="text-sm font-semibold ink">RightPass Vault</div><div class="text-[11px] ink-3">Checkpoint #1,482 · Synced</div></div>
+          <span class="text-[10px] mono px-2 py-0.5 rounded-full" style="background: var(--pill-bg);">6 Items</span>
+        </div>
+        <div class="space-y-2">
+          ${ITEMS.slice(0, 4).map((it) => `
+            <div data-and-copy="${it.title}" class="panel rounded-2xl p-3 flex items-center justify-between gap-2.5 cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="drop-badge w-9 h-9 text-[11px] shrink-0" style="background: ${it.grad};">${it.abbr}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold ink truncate">${it.title}</div>
+                  <div class="text-[11px] ink-3 truncate">${it.origin}</div>
+                </div>
+              </div>
+              ${it.totpBase ? `<span class="text-[11px] mono font-semibold ink">${getTotpCode(it.totpBase)}</span>` : `<span class="text-[10px] mono ink-3">Passkey</span>`}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-3">
+        <span class="text-[10px] mono ink-3">Jetpack Compose · UniFFI</span>
+        <button id="and-gen-fab" class="px-4 py-2 rounded-2xl text-xs font-semibold btn-primary shadow-md">+ Generate</button>
+      </div>
+    `;
+    document.getElementById('and-gen-fab').addEventListener('click', openGenerator);
+    el.querySelectorAll('[data-and-copy]').forEach((c) => c.addEventListener('click', () => showToast(`Copied ${c.getAttribute('data-and-copy')} (auto-clears in 30s)`)));
+  } else if (andTab === 'autofill') {
+    el.innerHTML = `
+      <div class="flex-1 flex flex-col justify-between">
+        <div class="panel-sub rounded-2xl p-3 space-y-2 mt-2">
+          <div class="text-[11px] mono ink-3 text-center">chrome · dash.cloudflare.com</div>
+          <div class="h-16 rounded-xl panel flex items-center justify-center text-xs ink-2">Cloudflare Account Sign-In</div>
+        </div>
+        <div class="panel rounded-3xl p-4 space-y-3 shadow-lg mb-1">
+          <div class="flex items-center justify-between text-[11px] ink-3">
+            <span>Android Credential Manager</span>
+            <span class="mono">Passkey</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="drop-badge w-10 h-10 text-xs shrink-0" style="background: linear-gradient(135deg, #F5E6D3, #DFB37C);">CF</span>
+            <div>
+              <div class="text-xs font-semibold ink">adrian@rightpass.io</div>
+              <div class="text-[11px] ink-3">RightPass · dash.cloudflare.com</div>
+            </div>
+          </div>
+          ${andAutoFillDone ? `
+            <div class="py-2.5 rounded-full btn-primary text-center text-xs font-semibold">Verified with BiometricPrompt ✓</div>
+            <button id="and-af-reset" class="w-full text-[11px] ink-3">Reset Demo</button>
+          ` : `
+            <button id="and-af-go" class="w-full py-2.5 rounded-full btn-primary text-xs font-semibold">Verify with Fingerprint</button>
+          `}
+        </div>
+      </div>
+    `;
+    const go = document.getElementById('and-af-go'); if (go) go.addEventListener('click', () => { andAutoFillDone = true; renderAndroid(); });
+    const rs = document.getElementById('and-af-reset'); if (rs) rs.addEventListener('click', () => { andAutoFillDone = false; renderAndroid(); });
+  } else if (andTab === 'broker') {
+    el.innerHTML = `
+      <div class="space-y-3 overflow-y-auto slim-scroll">
+        <div class="text-xs font-semibold ink">Agent Broker &amp; Redacted Receipts</div>
+        ${pendingApproval.status === 'pending' ? `
+          <div class="panel rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex justify-between text-xs font-semibold ink"><span>Pending Request</span><span class="mono text-[10px]" style="color: var(--coral);">Lane 2</span></div>
+            <div class="text-[11px] mono ink-2">${pendingApproval.tool}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="and-apr-ok" class="py-1.5 rounded-full btn-primary text-[11px] font-semibold">Approve</button>
+              <button id="and-apr-no" class="py-1.5 rounded-full btn-ghost text-[11px]">Deny</button>
+            </div>
+          </div>
+        ` : ''}
+        <div class="space-y-2">
+          ${RECEIPTS.slice(0, 4).map((r) => `
+            <div class="panel-sub rounded-2xl p-3 space-y-1">
+              <div class="flex justify-between text-[11px] mono"><span class="ink font-medium">${r.id}</span><span style="color: ${r.status === 'ok' ? 'var(--celadon)' : 'var(--coral)'};">${r.status}</span></div>
+              <div class="text-[11px] mono ink-2 truncate">${r.tool}</div>
+              <div class="text-[10px] ink-3">${r.time} · ${r.note}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="text-[10px] mono text-center ink-3 pt-2">Zero secrets written to logs or receipts</div>
+    `;
+    const ok = document.getElementById('and-apr-ok'); if (ok) ok.addEventListener('click', () => {
+      pendingApproval.status = 'approved';
+      RECEIPTS.unshift({ id: 'rcpt_9f2c', tool: pendingApproval.tool, lane: 'Lane 2', status: 'ok', time: '09:41', note: 'Approved via Android BiometricPrompt' });
+      updatePendingBadges(); renderAndroid();
+    });
+    const no = document.getElementById('and-apr-no'); if (no) no.addEventListener('click', () => {
+      pendingApproval.status = 'denied'; updatePendingBadges(); renderAndroid();
+    });
+  } else {
+    el.innerHTML = `
+      <div class="space-y-3">
+        <div class="text-xs font-semibold ink">Hostile-Server Sync &amp; Checkpoints</div>
+        <div class="panel rounded-2xl p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between"><span class="ink-2">Account Durable Object</span><span class="mono ink">${andOfflineMode ? 'Paused' : 'Rev #1,482'}</span></div>
+          <div class="flex justify-between"><span class="ink-2">Rollback Protection</span><span class="mono" style="color: var(--celadon);">Signed OK</span></div>
+          <div class="flex justify-between"><span class="ink-2">R2 Ciphertext Blobs</span><span class="mono ink">14.2 MB</span></div>
+        </div>
+        <div class="panel rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold ink">Local-Only Mode</div>
+            <div class="text-[11px] ink-3">Work completely offline with no cloud sync</div>
+          </div>
+          <button id="and-offline-btn" class="px-3 py-1 rounded-full text-[11px] font-medium ${andOfflineMode ? 'btn-primary' : 'btn-ghost'}">${andOfflineMode ? 'On' : 'Off'}</button>
+        </div>
+      </div>
+      <div class="text-[10px] mono text-center ink-3">Server stores &amp; orders ciphertext only</div>
+    `;
+    document.getElementById('and-offline-btn').addEventListener('click', () => { andOfflineMode = !andOfflineMode; renderAndroid(); });
+  }
+}
+
+document.querySelectorAll('[data-and]').forEach((b) => b.addEventListener('click', () => { andTab = b.getAttribute('data-and'); renderAndroid(); }));
+
+// ============================================================================
+// GENERATOR LOGIC
+// ============================================================================
+const WORDS = ['alabaster','cedar','harbor','quartz','lantern','velvet','celadon','meridian','solstice','ripple','cobalt','meadow','cipher','prism','orchard','granite','amber','willow','summit','vermilion'];
+function generateSecret() {
+  const slider = document.getElementById('gen-slider');
+  const n = Number(slider.value);
+  let out = '';
+  if (genMode === 'passphrase') {
+    document.getElementById('gen-len-label').textContent = `Words: ${n}`;
+    document.getElementById('gen-len-val').textContent = String(n);
+    document.getElementById('gen-entropy').textContent = `~${n * 13 + 10} bits entropy`;
+    const picked = [];
+    for (let i = 0; i < n; i++) picked.push(WORDS[Math.floor(Math.random() * WORDS.length)]);
+    out = picked.join('-') + '-' + Math.floor(10 + Math.random() * 89);
+  } else {
+    const len = n * 4;
+    document.getElementById('gen-len-label').textContent = `Length: ${len} chars`;
+    document.getElementById('gen-len-val').textContent = String(len);
+    document.getElementById('gen-entropy').textContent = `~${Math.round(len * 6.5)} bits entropy`;
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+    for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  document.getElementById('gen-output').textContent = out;
+}
+
+function openGenerator() {
+  generateSecret();
+  document.getElementById('gen-modal').classList.remove('hidden');
+}
+
+document.getElementById('gen-close').addEventListener('click', () => document.getElementById('gen-modal').classList.add('hidden'));
+document.getElementById('gen-refresh').addEventListener('click', generateSecret);
+document.getElementById('gen-slider').addEventListener('input', generateSecret);
+document.getElementById('gen-copy').addEventListener('click', () => {
+  showToast('Copied generated secret (concealed · clears in 30s)');
+  document.getElementById('gen-modal').classList.add('hidden');
+});
+document.querySelectorAll('.gen-mode-btn').forEach((b) => b.addEventListener('click', () => {
+  genMode = b.getAttribute('data-gen-mode');
+  document.querySelectorAll('.gen-mode-btn').forEach((x) => { x.className = 'gen-mode-btn flex-1 py-1.5 rounded-full text-xs font-medium btn-ghost'; });
+  b.className = 'gen-mode-btn flex-1 py-1.5 rounded-full text-xs font-medium btn-primary';
+  generateSecret();
+}));
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    if (activeSurface === 'win') { e.preventDefault(); document.getElementById('win-search').focus(); }
+    if (activeSurface === 'mac') { e.preventDefault(); document.getElementById('mac-qa-overlay').classList.toggle('hidden'); }
+  }
+  if (e.key === 'Escape') {
+    document.getElementById('mac-qa-overlay').classList.add('hidden');
+    document.getElementById('gen-modal').classList.add('hidden');
+    document.getElementById('win-approval-modal').classList.add('hidden');
+    document.getElementById('mac-approval-modal').classList.add('hidden');
+  }
+});
+
+// Live TOTP countdown ticker
+setInterval(() => {
+  totpSec = 30 - (Math.floor(Date.now() / 1000) % 30);
+  if (activeSurface === 'win') renderDetailInto(document.getElementById('win-item-detail'), 'win');
+  if (activeSurface === 'mac') renderDetailInto(document.getElementById('mac-item-detail'), 'mac');
+  if (activeSurface === 'site' && !document.getElementById('site-webvault-pane').classList.contains('hidden')) renderDetailInto(document.getElementById('web-item-detail'), 'web');
+}, 1000);
+
+// Boot
+renderDesktop('win');
+renderDesktop('mac');
+renderIos();
+renderAndroid();
+startLiquidVault();
+</script>
+</body>
+</html>
