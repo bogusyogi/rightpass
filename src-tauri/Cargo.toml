@@ -39,7 +39,7 @@ tauri-plugin-updater = "=2.14.1"
 rightkit-tauri-shell = { version = "=0.8.12", features = ["logs", "license"] }
 # M1 device identity (rightkit-device `credentials` keeps it in the OS credential store, M11).
 rightkit-device = { version = "=0.5.2", features = ["credentials"] }
-rightkit-credentials = "=0.5.11"
+rightkit-credentials = "=0.5.12"
 # M3 engine supervision: EngineSupervisor over the owned sidecar (restart budget, per-call deadline, no replay).
 rightkit-job-queue = { version = "=0.6.2", default-features = false, features = ["supervisor"] }
 rightkit-child-process = "=0.5.17"

@@ -1,31 +1,4 @@
-// Synthetic data only (milestone M0): every name, host and identifier here is invented. The real vault comes from the
-// RightKit vault engine through the shell; these fixtures go away when that lands.
-export type ItemKind = "login" | "passkey" | "api" | "ssh" | "card" | "note" | "identity";
-
-export interface VaultItem {
-  id: string;
-  kind: ItemKind;
-  vault: "personal" | "work" | "agents";
-  title: string;
-  subtitle: string;
-  origin?: string;
-  username?: string;
-  hasTotp?: boolean;
-  agentUse?: string;
-  updated: string;
-}
-
-export const ITEMS: readonly VaultItem[] = [
-  { id: "i1", kind: "login", vault: "work", title: "GitHub", subtitle: "dev@orchard.example", origin: "https://github.example", username: "dev@orchard.example", hasTotp: true, agentUse: "Scout may list pull requests", updated: "2 days ago" },
-  { id: "i2", kind: "passkey", vault: "personal", title: "Fastmail", subtitle: "Passkey · this device", origin: "https://mail.example", username: "owner@mail.example", updated: "Last week" },
-  { id: "i3", kind: "login", vault: "personal", title: "Harbor Bank", subtitle: "owner@mail.example", origin: "https://bank.example", username: "owner@mail.example", hasTotp: true, updated: "3 weeks ago" },
-  { id: "i4", kind: "api", vault: "agents", title: "Cloud DNS token", subtitle: "Scoped to zone orchard.example", origin: "https://api.dns.example", agentUse: "Ledger may read DNS records", updated: "Yesterday" },
-  { id: "i5", kind: "ssh", vault: "work", title: "Deploy key · build-01", subtitle: "ed25519 · sign only", updated: "1 month ago" },
-  { id: "i6", kind: "card", vault: "personal", title: "Everyday card", subtitle: "•••• 4242", updated: "2 months ago" },
-  { id: "i7", kind: "note", vault: "personal", title: "Router recovery", subtitle: "Secure note", updated: "5 months ago" },
-  { id: "i8", kind: "identity", vault: "personal", title: "Home address", subtitle: "Identity", updated: "Last year" },
-];
-
+// Synthetic data only: the agent screens have no engine behind them yet. Every name and host here is invented.
 export interface ApprovalRequest {
   id: string;
   principal: string;

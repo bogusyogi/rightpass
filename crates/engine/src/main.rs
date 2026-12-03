@@ -12,19 +12,50 @@ use std::path::Path;
 use std::sync::Arc;
 
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
+use rightkit_credentials::{Config, Namespace, Store};
 use rightkit_job_queue::{
     run_cli, serve, CommandSet, Dispatcher, Job, JobCommands, JobControl, JobHandler, JobLocks,
     JobStore, Runner, Sink, CONTRACT_VERSION,
 };
+use rightkit_password_vault::engine::{OsKeyStore, VaultCommands};
+use rightkit_password_vault::KdfParams;
 use rightpass_protocol::{
     app_data_root, JobError, JobResult, ENGINE_NAME, JOB_KIND_ECHO, METHOD_ECHO,
 };
 use serde_json::{json, Value};
 
-const USAGE: &str = "usage: rightpass-engine [--stdio] | contract [--json] | doctor | echo --input <json> | job submit --input <json> [--wait] | --version";
+const USAGE: &str = "usage: rightpass-engine [--stdio] | contract [--json] | doctor | vault <status|lock|list|generate|...> [--input <json>] | echo --input <json> | job submit --input <json> [--wait] | --version";
+
+/// The OS credential store namespace and account that hold this device's vault Secret Key.
+const VAULT_KEY_SERVICE: &str = "com.orthiclabs.rightpass.vault";
+const VAULT_KEY_ACCOUNT: &str = "secret-key";
 
 /// The tools this engine offers through its CLI, with the consequence class of each (SHAPE §4): name, summary, effect, approval.
 const TOOLS: &[(&str, &str, &str, &str)] = &[
+    (
+        "vault status",
+        "Whether a vault exists, is unlocked, and has its Secret Key on this device.",
+        "read",
+        "none",
+    ),
+    (
+        "vault lock",
+        "Lock the vault: drop every key held in memory.",
+        "write",
+        "none",
+    ),
+    (
+        "vault list",
+        "List item summaries of the unlocked vault. Never returns a secret.",
+        "read",
+        "none",
+    ),
+    (
+        "vault generate",
+        "Generate a random password.",
+        "read",
+        "none",
+    ),
     (
         "echo",
         "Return the input unchanged (a synchronous command).",
@@ -97,6 +128,15 @@ fn dispatcher(data: &Path) -> Result<Dispatcher, String> {
     std::fs::create_dir_all(&locks).map_err(|e| format!("create {}: {e}", locks.display()))?;
     let store = JobStore::open(dir.join("jobs.sqlite")).map_err(|e| e.to_string())?;
     let runner = Runner::new(Arc::new(store), JobLocks::new(&locks), Arc::new(DomainJobs));
+    let namespace = Namespace::new(VAULT_KEY_SERVICE).map_err(|e| e.to_string())?;
+    let keys = OsKeyStore::new(Store::open(Config::new(namespace)), VAULT_KEY_ACCOUNT);
+    let vault_dir = data.join("vault");
+    rightpass_protocol::ensure_private_dir(&vault_dir)?;
+    let vault = VaultCommands::new(
+        vault_dir.join("vault.rkpv"),
+        KdfParams::recommended(),
+        Box::new(keys),
+    );
     let root = data.display().to_string();
     Ok(Dispatcher::new(ENGINE_NAME, env!("CARGO_PKG_VERSION"))
         .with_doctor(Arc::new(move |dry_run: bool, methods: &[String]| {
@@ -111,6 +151,7 @@ fn dispatcher(data: &Path) -> Result<Dispatcher, String> {
             })
         }))
         .with(Arc::new(DomainCommands))
+        .with(Arc::new(vault))
         .with(Arc::new(JobCommands::new(Arc::new(runner)))))
 }
 

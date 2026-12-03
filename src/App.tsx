@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { NavGroup } from "@rightkit/react-shell";
 import { AppShell, Button, StatusRow } from "@rightkit/react-shell/react";
 import type { PersistedOnboardingState } from "@rightkit/onboarding";
@@ -11,41 +11,42 @@ import { license, licensingEnabled, settings } from "./lib/services";
 import { shell, shellBridge } from "./lib/shell";
 import Setup, { setupComplete } from "./Setup";
 import { COPY } from "./copy";
-import { ITEMS, PENDING, PRINCIPALS, RECEIPTS, type ItemKind, type VaultItem } from "./fixtures/synthetic";
+import { PENDING, PRINCIPALS, RECEIPTS } from "./fixtures/synthetic";
+import { ITEM_KINDS, vault, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
+import UnlockView from "./views/UnlockView";
 import AgentsView, { type AgentsSection } from "./views/AgentsView";
 import VaultView from "./views/VaultView";
 import { version } from "../package.json";
 
 const N = COPY.nav;
-const VAULTS: readonly VaultItem["vault"][] = ["personal", "work", "agents"];
-const KINDS: readonly ItemKind[] = ["login", "passkey", "api", "ssh", "card", "note", "identity"];
 const AGENT_SECTIONS: readonly AgentsSection[] = ["approvals", "principals", "activity"];
-const vaultLabel = (v: VaultItem["vault"]) => (v === "agents" ? N.agentVault : N[v]);
 const count = (n: number) => (n > 0 ? String(n) : undefined);
 
 // Composition: which destinations exist and their order. The shell draws the fused sidebar, titlebar and active row.
-const NAV: readonly NavGroup[] = [
-  { title: N.vaults, items: [
-    { id: "all", label: N.all, badge: count(ITEMS.length) },
-    ...VAULTS.map((v) => ({ id: `vault:${v}`, label: vaultLabel(v), badge: count(ITEMS.filter((i) => i.vault === v).length) })),
-  ] },
-  { title: N.types, items: KINDS.map((k) => ({ id: `kind:${k}`, label: N[k], badge: count(ITEMS.filter((i) => i.kind === k).length) })) },
-  { title: N.agents, items: [
-    { id: "approvals", label: N.approvals, badge: count(PENDING.length) },
-    { id: "principals", label: N.principals },
-    { id: "activity", label: N.activity },
-  ] },
-];
+function navFor(collections: readonly Collection[], items: readonly ItemSummary[]): readonly NavGroup[] {
+  return [
+    { title: N.vaults, items: [
+      { id: "all", label: N.all, badge: count(items.length) },
+      ...collections.map((c) => ({ id: `vault:${c.id}`, label: c.name, badge: count(c.items) })),
+    ] },
+    { title: N.types, items: ITEM_KINDS.map((k) => ({ id: `kind:${k}`, label: N[k], badge: count(items.filter((i) => i.kind === k).length) })) },
+    { title: N.agents, items: [
+      { id: "approvals", label: N.approvals, badge: count(PENDING.length) },
+      { id: "principals", label: N.principals },
+      { id: "activity", label: N.activity },
+    ] },
+  ];
+}
 
-function titleFor(id: string): string {
-  for (const g of NAV) for (const i of g.items) if (i.id === id) return i.label;
+function titleFor(nav: readonly NavGroup[], id: string): string {
+  for (const g of nav) for (const i of g.items) if (i.id === id) return i.label;
   return COPY.app;
 }
 
-function itemsFor(id: string): readonly VaultItem[] {
-  if (id.startsWith("vault:")) return ITEMS.filter((i) => `vault:${i.vault}` === id);
-  if (id.startsWith("kind:")) return ITEMS.filter((i) => `kind:${i.kind}` === id);
-  return ITEMS;
+function itemsFor(items: readonly ItemSummary[], id: string): readonly ItemSummary[] {
+  if (id.startsWith("vault:")) return items.filter((i) => `vault:${i.collection}` === id);
+  if (id.startsWith("kind:")) return items.filter((i) => `kind:${i.kind}` === id);
+  return items;
 }
 
 type Phase = { kind: "loading" } | { kind: "setup" | "app"; licensing: boolean } | { kind: "error"; message: string };
@@ -54,7 +55,30 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [active, setActive] = useState("all");
   const [doctor, setDoctor] = useState<string>("");
+  const [status, setStatus] = useState<VaultStatus | undefined>();
+  const [collections, setCollections] = useState<readonly Collection[]>([]);
+  const [items, setItems] = useState<readonly ItemSummary[]>([]);
+  const [vaultError, setVaultError] = useState("");
   const platform = detectPlatform();
+  const inApp = phase.kind === "app";
+
+  // The vault's state is the engine's: read it on entry and after every change. Locking clears what this window holds.
+  const refresh = useCallback(async () => {
+    try {
+      const next = await vault.status();
+      setStatus(next);
+      if (next.unlocked) {
+        const [c, i] = await Promise.all([vault.collections(), vault.list()]);
+        setCollections(c); setItems(i);
+      } else {
+        setCollections([]); setItems([]);
+      }
+      setVaultError("");
+    } catch (e) {
+      setVaultError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+  useEffect(() => { if (inApp) void refresh(); }, [inApp, refresh]);
 
   useEffect(() => {
     let live = true;
@@ -76,10 +100,13 @@ export default function App() {
 
   const openExternal = (url: string) => shell?.openExternal(url);
   const agentsSection = AGENT_SECTIONS.find((x) => x === active);
+  const nav = navFor(collections, items);
+  const unlocked = status?.unlocked === true;
+  const lock = async () => { await vault.lock().catch(() => undefined); await refresh(); };
   return (
     <AppShell
-      title={active === "settings" ? "Settings" : titleFor(active)}
-      groups={NAV}
+      title={active === "settings" ? "Settings" : titleFor(nav, active)}
+      groups={nav}
       activeId={active}
       onNavigate={setActive}
       onOpenSettings={() => setActive("settings")}
@@ -88,9 +115,8 @@ export default function App() {
       wordmark={<span><span style={{ color: "var(--rk-accent)" }}>Right</span>Pass</span>}
       titlebarEnd={
         <div className="flex items-center gap-2">
-          <span className="rp-tag" data-tone="idle" data-testid="vault-state">{COPY.titlebar.synthetic}</span>
-          <Button variant="ghost" size="sm">{COPY.titlebar.quickAccess}</Button>
-          <Button variant="secondary" size="sm">{COPY.titlebar.lock}</Button>
+          <span className="rp-tag" data-tone={unlocked ? "ok" : "idle"} data-testid="vault-state">{unlocked ? COPY.titlebar.unlocked : COPY.titlebar.locked}</span>
+          <Button variant="secondary" size="sm" data-testid="lock" disabled={!unlocked} onClick={() => void lock()}>{COPY.titlebar.lock}</Button>
         </div>
       }
       statusFooter={
@@ -129,7 +155,10 @@ export default function App() {
       ) : agentsSection ? (
         <AgentsView section={agentsSection} pending={PENDING} principals={PRINCIPALS} receipts={RECEIPTS} />
       ) : (
-        <VaultView key={active} items={itemsFor(active)} vaultLabel={vaultLabel} />
+        vaultError ? <p className="p-4" role="alert" data-testid="vault-error">{vaultError}</p>
+        : !status ? <p className="p-4">Loading…</p>
+        : !unlocked ? <UnlockView status={status} onUnlocked={() => void refresh()} />
+        : <VaultView key={active} items={itemsFor(items, active)} collections={collections} onChanged={() => void refresh()} />
       )}
     </AppShell>
   );

@@ -32,3 +32,8 @@ pub fn app_data_root() -> Result<PathBuf, String> {
     rightkit_fs::ensure_private_dir(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
 }
+
+/// Creates `dir` owner-only if it is missing (through `rightkit-fs`, the file owner).
+pub fn ensure_private_dir(dir: &std::path::Path) -> Result<(), String> {
+    rightkit_fs::ensure_private_dir(dir).map_err(|e| e.to_string())
+}
