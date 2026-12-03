@@ -4,7 +4,7 @@
 //! private data root that the shell and the engine both resolve.
 use std::path::PathBuf;
 
-use rightkit_daemon::mode::{self, AppId, Mode};
+use rightkit_roots::mode::{self, AppId, Mode};
 
 pub use rightkit_job_queue::{JobError, JobResult};
 
