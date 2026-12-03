@@ -1,0 +1,85 @@
+{
+  "schema": 2,
+  "suite": "right-suite-desktop",
+  "appKey": "rightpass",
+  "productName": "RightPass",
+  "licensor": "Damned Ventures LLC",
+  "effectiveDate": "2026-10-24",
+  "acceptanceVersion": "rightpass-2026-10-24-v1",
+  "documents": [
+    {
+      "id": "license",
+      "role": "license",
+      "title": "Right Suite Desktop License: Ownership Notice",
+      "version": "1.0",
+      "path": "LICENSE.md",
+      "publicUrl": "https://rightpass.example/legal/license/",
+      "treatment": "agree",
+      "material": true,
+      "sha256": "74c91121939a3fc2c66d4471c5aa6d7a7b1d4d57caaf4419dd04c379119fa5b1"
+    },
+    {
+      "id": "eula",
+      "role": "eula",
+      "title": "Right Suite End User License Agreement",
+      "version": "1.1",
+      "path": "EULA.md",
+      "publicUrl": "https://rightpass.example/legal/eula/",
+      "treatment": "agree",
+      "material": true,
+      "sha256": "9a5ce62ae250ba9b4859b6831a74d38e2267007965af9ad12dd2c84ff5ed769e"
+    },
+    {
+      "id": "acceptable-use",
+      "role": "acceptable_use",
+      "title": "Right Suite Acceptable Use Policy",
+      "version": "1.0",
+      "path": "ACCEPTABLE_USE.md",
+      "publicUrl": "https://rightpass.example/legal/acceptable-use/",
+      "treatment": "agree",
+      "material": true,
+      "sha256": "2fa8470434259ba4ef182999c8ca9212185424991a6dbae16ffd60471baa41c9"
+    },
+    {
+      "id": "product-schedule",
+      "role": "product_schedule",
+      "title": "RightPass Product Schedule",
+      "version": "1",
+      "path": "PRODUCT_SCHEDULE.md",
+      "publicUrl": "https://rightpass.example/legal/product-schedule/",
+      "treatment": "agree",
+      "material": true,
+      "sha256": "4bcd0a86adf47af1e04e20e78bb0e5a5683e88e9b0363a61bf2475838907b29d"
+    },
+    {
+      "id": "privacy",
+      "role": "privacy_notice",
+      "title": "RightPass Privacy Notice",
+      "version": "1",
+      "path": "PRIVACY_NOTICE.md",
+      "publicUrl": "https://rightpass.example/legal/privacy/",
+      "treatment": "acknowledge",
+      "material": false,
+      "sha256": "dccf9f5579957e01016eb3f8596821a0617bb40b64f2370c89c48844813d1f88"
+    },
+    {
+      "id": "notices",
+      "role": "third_party_notices",
+      "title": "RightPass Third-Party Notices",
+      "version": "1",
+      "path": "THIRD_PARTY_NOTICES.md",
+      "publicUrl": "https://rightpass.example/legal/notices/",
+      "treatment": "notice",
+      "material": false,
+      "sha256": "2861d5b573512651b0b34be64950aa89d14973eda3069be813062335ee172f79"
+    }
+  ],
+  "appendices": [
+    {
+      "id": "npm",
+      "title": "RightPass npm third-party licenses",
+      "path": "THIRD_PARTY_NPM_LICENSES.html",
+      "sha256": "bd5d49efe2b9300e34a9f5a7cf02afaeebc2198870aabf994ecb6da6d8595eaa"
+    }
+  ]
+}
