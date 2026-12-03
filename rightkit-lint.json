@@ -1,0 +1,1 @@
+{ "owners": { "crates/env": ["disallowed_methods"] } }

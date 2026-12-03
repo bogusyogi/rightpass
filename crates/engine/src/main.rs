@@ -11,13 +11,13 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::sync::Arc;
 
-use rightpass_protocol::{
-    app_data_root, JobError, JobResult, ENGINE_NAME, JOB_KIND_ECHO, METHOD_ECHO,
-};
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_job_queue::{
     run_cli, serve, CommandSet, Dispatcher, Job, JobCommands, JobControl, JobHandler, JobLocks,
     JobStore, Runner, Sink, CONTRACT_VERSION,
+};
+use rightpass_protocol::{
+    app_data_root, JobError, JobResult, ENGINE_NAME, JOB_KIND_ECHO, METHOD_ECHO,
 };
 use serde_json::{json, Value};
 
@@ -167,6 +167,10 @@ fn main() {
         &mut io::stderr(),
     );
     // An unknown command is a refusal (exit 2, code `unknown_command`), as rightkit-job-queue reports it: exit 3 means no result known.
-    let _ = io::stdout().write_all(&out);
+    // A result that cannot be written is a result the caller never saw: exit 3 (no result known).
+    let code = match io::stdout().write_all(&out) {
+        Ok(()) => code,
+        Err(_) => 3,
+    };
     std::process::exit(code);
 }

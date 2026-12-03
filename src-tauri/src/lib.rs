@@ -12,7 +12,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use rightpass_protocol::app_data_root;
 use rightkit_child_process::{OwnedCommand, RestartMode, RestartPolicy};
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_credentials::{Config, Namespace, Store};
@@ -20,6 +19,7 @@ use rightkit_device::{credentials::CredentialStore, DeviceService};
 use rightkit_job_queue::{EngineSupervisor, SupervisorConfig};
 use rightkit_tauri_shell::logs_commands::{self, LogsConfig};
 use rightkit_tauri_shell::Shell;
+use rightpass_protocol::app_data_root;
 use serde_json::Value;
 use tauri::Manager;
 
@@ -53,7 +53,7 @@ pub fn engine_config(engine: PathBuf) -> Result<SupervisorConfig, String> {
 /// (switches.json, class S3), so a packaged app never launches an executable named by its environment.
 #[cfg(feature = "qa-native")]
 fn engine_override() -> Option<PathBuf> {
-    std::env::var_os("RIGHTPASS_ENGINE_BIN").map(PathBuf::from)
+    rightpass_env::path("RIGHTPASS_ENGINE_BIN")
 }
 
 #[cfg(not(feature = "qa-native"))]
@@ -109,25 +109,29 @@ fn device_get_or_create(
     device.get_or_create().map_err(|e| e.to_string())
 }
 
-/// One engine call. The blocking supervisor call runs off the UI thread, so a slow command never
+/// One engine call. `async` here means Tauri runs the command off the UI thread, so a slow command never
 /// stalls the window.
-#[tauri::command]
-async fn engine_call(
+#[tauri::command(async)]
+fn engine_call(
     engine: tauri::State<'_, Arc<EngineSupervisor>>,
     cmd: String,
     input: Value,
 ) -> Result<Value, String> {
-    let engine = engine.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        engine.call(&cmd, input).map_err(|e| e.to_string())
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    engine.call(&cmd, input).map_err(|e| e.to_string())
 }
 
+/// Starts the app and runs it until the last window closes. A start that fails is reported on stderr and ends the
+/// process with exit code 1: there is no window yet to show it in.
 pub fn run() {
+    if let Err(error) = start() {
+        eprintln!("RightPass could not start: {error}");
+        std::process::exit(1);
+    }
+}
+
+fn start() -> Result<(), Box<dyn std::error::Error>> {
     // The release-or-test decision comes first (inside app_data_root), before any store, log or credential opens.
-    let data_root = app_data_root().expect("RightPass data root");
+    let data_root = app_data_root()?;
     install_process_hook(
         ProcessKind::Window,
         CrashConfig::new(
@@ -144,11 +148,10 @@ pub fn run() {
         .build()
         .plugin();
     let builder = tauri::Builder::default().plugin(shell);
-    let store = credential_store().expect("credential store");
-    let device = device_service(store.clone()).expect("device identity store");
+    let store = credential_store()?;
+    let device = device_service(store.clone())?;
     let license = services::license_setup(services::LICENSE.as_ref(), store, &data_root)
-        .and_then(|setup| services::license_client(setup, device.clone()))
-        .expect("licence client");
+        .and_then(|setup| services::license_client(setup, device.clone()))?;
     // QA control never ships: this registration exists only in a `qa-native` build, which right-release refuses to seal.
     #[cfg(feature = "qa-native")]
     let builder = match rightkit_qa::embedded::Control::<tauri::Wry>::new().build_if_enabled() {
@@ -191,8 +194,7 @@ pub fn run() {
             device_get_or_create,
             engine_call,
         ])
-        .build(tauri::generate_context!())
-        .expect("error while building RightPass")
+        .build(tauri::generate_context!())?
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 if let Some(engine) = app.try_state::<Arc<EngineSupervisor>>() {
@@ -200,4 +202,5 @@ pub fn run() {
                 }
             }
         });
+    Ok(())
 }
