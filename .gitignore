@@ -8,3 +8,4 @@ src-tauri/binaries/*
 src-tauri/gen/
 .rightkit-qa-bin/
 .rightkit-qa-app-binary
+.rightkit-source-identity.json

@@ -97,9 +97,17 @@ pub enum KdfParamError {
 
 impl KdfParams {
     /// Placeholder floor: 64 MiB, 3 passes. Set the real value at G0-02.
-    pub const FLOOR: KdfParams = KdfParams { memory_kib: 64 * 1024, passes: 3, lanes: 1 };
+    pub const FLOOR: KdfParams = KdfParams {
+        memory_kib: 64 * 1024,
+        passes: 3,
+        lanes: 1,
+    };
     /// Placeholder ceiling, so a hostile server cannot force unbounded work.
-    pub const CEILING: KdfParams = KdfParams { memory_kib: 1024 * 1024, passes: 12, lanes: 16 };
+    pub const CEILING: KdfParams = KdfParams {
+        memory_kib: 1024 * 1024,
+        passes: 12,
+        lanes: 16,
+    };
 
     /// Call this before touching an untrusted envelope.
     /// No silent weakening and no unbounded cost.
@@ -495,13 +503,19 @@ pub fn authorize(
     grants: &[Grant],
 ) -> Decision {
     if principal.id != request.principal_id {
-        return Decision::Deny { reason: DenyReason::PrincipalMismatch };
+        return Decision::Deny {
+            reason: DenyReason::PrincipalMismatch,
+        };
     }
     if principal.status != PrincipalStatus::Active {
-        return Decision::Deny { reason: DenyReason::PrincipalRevoked };
+        return Decision::Deny {
+            reason: DenyReason::PrincipalRevoked,
+        };
     }
     if now > request.deadline {
-        return Decision::Deny { reason: DenyReason::DeadlinePassed };
+        return Decision::Deny {
+            reason: DenyReason::DeadlinePassed,
+        };
     }
     if principal.kind != PrincipalType::Human
         && matches!(
@@ -509,12 +523,16 @@ pub fn authorize(
             Operation::RevealPlaintext | Operation::ManageCredential | Operation::RunProfile
         )
     {
-        return Decision::Deny { reason: DenyReason::OperationNeverAllowed };
+        return Decision::Deny {
+            reason: DenyReason::OperationNeverAllowed,
+        };
     }
     if request.operation == Operation::ConnectorCall
         && (request.method.is_none() || request.canonical_path.is_none())
     {
-        return Decision::Deny { reason: DenyReason::IncompleteRequest };
+        return Decision::Deny {
+            reason: DenyReason::IncompleteRequest,
+        };
     }
 
     let usable = grants.iter().find(|g| {
@@ -535,9 +553,9 @@ pub fn authorize(
     });
 
     match usable {
-        Some(g) if g.approval_mode == ApprovalMode::Standing => {
-            Decision::Allow { grant_id: g.id.clone() }
-        }
+        Some(g) if g.approval_mode == ApprovalMode::Standing => Decision::Allow {
+            grant_id: g.id.clone(),
+        },
         _ => Decision::ApprovalRequired,
     }
 }
@@ -603,7 +621,12 @@ mod tests {
             &agent(PrincipalStatus::Active),
             &[grant(1_500, 3, ApprovalMode::Standing)],
         );
-        assert_eq!(d, Decision::Allow { grant_id: "grant-1".into() });
+        assert_eq!(
+            d,
+            Decision::Allow {
+                grant_id: "grant-1".into()
+            }
+        );
     }
 
     #[test]
@@ -622,8 +645,20 @@ mod tests {
     fn an_expired_or_spent_grant_does_not_allow() {
         let req = request(Operation::ConnectorCall, "api.github.com");
         let who = agent(PrincipalStatus::Active);
-        let expired = authorize(1_000, &req, RESOURCE, &who, &[grant(999, 3, ApprovalMode::Standing)]);
-        let spent = authorize(1_000, &req, RESOURCE, &who, &[grant(1_500, 0, ApprovalMode::Standing)]);
+        let expired = authorize(
+            1_000,
+            &req,
+            RESOURCE,
+            &who,
+            &[grant(999, 3, ApprovalMode::Standing)],
+        );
+        let spent = authorize(
+            1_000,
+            &req,
+            RESOURCE,
+            &who,
+            &[grant(1_500, 0, ApprovalMode::Standing)],
+        );
         assert_eq!(expired, Decision::ApprovalRequired);
         assert_eq!(spent, Decision::ApprovalRequired);
     }
@@ -658,7 +693,11 @@ mod tests {
     fn a_path_outside_the_template_does_not_allow() {
         // The grant covers /repos/{owner}/{repo}/pulls on api.github.com.
         // The same host and method on another path must not ride on it.
-        for path in ["/user/emails", "/repos/acme/app/issues", "/repos/acme/app/pulls/7"] {
+        for path in [
+            "/user/emails",
+            "/repos/acme/app/issues",
+            "/repos/acme/app/pulls/7",
+        ] {
             let mut req = request(Operation::ConnectorCall, "api.github.com");
             req.canonical_path = Some(path.into());
             let d = authorize(
@@ -668,7 +707,11 @@ mod tests {
                 &agent(PrincipalStatus::Active),
                 &[grant(1_500, 3, ApprovalMode::Standing)],
             );
-            assert_eq!(d, Decision::ApprovalRequired, "path {path} must not be allowed");
+            assert_eq!(
+                d,
+                Decision::ApprovalRequired,
+                "path {path} must not be allowed"
+            );
         }
     }
 
@@ -684,7 +727,12 @@ mod tests {
 
         for req in [no_path, no_method] {
             let d = authorize(1_000, &req, RESOURCE, &who, &grants);
-            assert_eq!(d, Decision::Deny { reason: DenyReason::IncompleteRequest });
+            assert_eq!(
+                d,
+                Decision::Deny {
+                    reason: DenyReason::IncompleteRequest
+                }
+            );
         }
     }
 
@@ -707,12 +755,21 @@ mod tests {
         let mut req = request(Operation::RunProfile, "localhost");
         req.canonical_path = None;
         let d = authorize(1_000, &req, RESOURCE, &agent(PrincipalStatus::Active), &[]);
-        assert_eq!(d, Decision::Deny { reason: DenyReason::OperationNeverAllowed });
+        assert_eq!(
+            d,
+            Decision::Deny {
+                reason: DenyReason::OperationNeverAllowed
+            }
+        );
     }
 
     #[test]
     fn a_tombstone_carries_no_key_and_no_payload() {
-        let envelope = || Envelope { suite: SUITE_V1, nonce: [0; 24], ciphertext: vec![1, 2, 3] };
+        let envelope = || Envelope {
+            suite: SUITE_V1,
+            nonce: [0; 24],
+            ciphertext: vec![1, 2, 3],
+        };
         let base = |tombstone, key: Option<Envelope>, payload: Option<Envelope>| Mutation {
             op_id: "op-1".into(),
             account_id: "acct".into(),
@@ -757,7 +814,12 @@ mod tests {
             &agent(PrincipalStatus::Active),
             &[],
         );
-        assert_eq!(d, Decision::Deny { reason: DenyReason::OperationNeverAllowed });
+        assert_eq!(
+            d,
+            Decision::Deny {
+                reason: DenyReason::OperationNeverAllowed
+            }
+        );
     }
 
     #[test]
@@ -769,14 +831,31 @@ mod tests {
             &agent(PrincipalStatus::Revoked),
             &[grant(1_500, 3, ApprovalMode::Standing)],
         );
-        assert_eq!(d, Decision::Deny { reason: DenyReason::PrincipalRevoked });
+        assert_eq!(
+            d,
+            Decision::Deny {
+                reason: DenyReason::PrincipalRevoked
+            }
+        );
     }
 
     #[test]
     fn kdf_parameters_are_bounded_both_ways() {
-        let weak = KdfParams { memory_kib: 1024, passes: 1, lanes: 1 };
-        let huge = KdfParams { memory_kib: u32::MAX, passes: 3, lanes: 4 };
-        let fine = KdfParams { memory_kib: 64 * 1024, passes: 3, lanes: 4 };
+        let weak = KdfParams {
+            memory_kib: 1024,
+            passes: 1,
+            lanes: 1,
+        };
+        let huge = KdfParams {
+            memory_kib: u32::MAX,
+            passes: 3,
+            lanes: 4,
+        };
+        let fine = KdfParams {
+            memory_kib: 64 * 1024,
+            passes: 3,
+            lanes: 4,
+        };
         assert_eq!(weak.check_bounds(), Err(KdfParamError::BelowFloor));
         assert_eq!(huge.check_bounds(), Err(KdfParamError::AboveCeiling));
         assert_eq!(fine.check_bounds(), Ok(()));
