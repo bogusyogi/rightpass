@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "compile": "github-actions-only",
+  "lanes": [
+    "ci"
+  ],
+  "matrix": {
+    "os": [
+      "macos-15",
+      "windows-2025"
+    ],
+    "node": [
+      "24"
+    ]
+  },
+  "packageManager": "pnpm@12.16.1",
+  "templateVersion": "1.8.0",
+  "profile": "rust-hybrid",
+  "gate": {
+    "path": "scripts/gate.sh"
+  },
+  "defaultBranch": "master",
+  "rustCache": {
+    "workspaces": [
+      "."
+    ],
+    "requiredForGate": true
+  },
+  "ciAllOs": true,
+  "concurrency": {
+    "mainPushes": "queue",
+    "reason": "the rendered supersede job trips the actionlint script-size limit of the Class A check; every default-branch commit keeps its own gate result until that render is fixed in RightKit"
+  }
+}
