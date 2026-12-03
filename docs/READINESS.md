@@ -62,13 +62,27 @@ Changes to the Claude set for the shell: drop its titlebar, bordered sidebar and
 
 Proposed brand tokens for `assets/brand/brand.json`: brand `#2F6B57` (celadon), soft `#DCEBE4`, ink `#1F4A3C`. The Claude set has no dark theme, so dark values need deriving.
 
-## Owner decisions needed before scaffolding
+## Owner decisions, recorded 2026-12-03
 
-1. **Bundle identifier.** RightKit uses both `app.orthiclabs.*` and `com.orthiclabs.*`. Keychain groups and provider entitlements bind to it.
-2. **D2, open source or proprietary.** RightKit's notes assume an open-source RightPass may happen. It decides the licence files and what may be borrowed.
-3. **Where the vault logic lives.** Confirm new RightKit crates, per the app boundary.
-4. **D3, sign-in design, and the G0-02 reviewer.** No reviewer is named. Code can start on a provisional format with synthetic data.
-5. **Sync backend.** Extend `@rightkit/sync-worker` and `rightkit-sync`, or build the pack's Durable Object design.
+| Topic | Decision |
+| --- | --- |
+| Logic home | All logic lives in RightKit and is published through CI. `rightpass` holds theme, copy, composition and configuration only |
+| Licence (D2) | Open source under GPL-3.0. Code may be lifted or ported from GPL projects (Bitwarden, Proton Pass, KeePassXC). AGPL sources (Vaultwarden, Padloc) stay reference-only unless the server part goes AGPL |
+| Scope (D1) | The owner first, on a product-ready design: multi-user key hierarchy and per-account isolation from day one, sharing UI after the public release |
+| Sign-in (D3) | Independent sign-in (device signatures, passkey, one-use recovery code). Google sign-in is an optional extra way to reach the service. It never unlocks the vault |
+| Brand | Celadon `#2F6B57` for actions, ink for text, on the Claude mockup set |
+| Sync backend | Cloudflare, self-hostable on the free plan. Proposed shape below, not yet confirmed |
+| Bundle identifier | Proposed `com.orthiclabs.rightpass`, not yet confirmed |
+
+Consequences to handle:
+
+- The vault crates in RightKit carry GPL-3.0, while RightKit's crates are `MIT OR Apache-2.0` and its `deny.toml` allows only permissive licences. The GPL crates need their own licence field and a policy entry. Mandatory packages stay permissive, which GPL allows.
+- A GPL app cannot ship under the suite EULA or a licence gate. The template's licence module stays disabled and the legal documents need a GPL variant.
+- Every lifted file records its source project, commit and licence.
+
+Proposed sync shape: one Worker with a SQLite-backed Durable Object per account and R2 for attachments, built in RightKit beside `@rightkit/sync-worker` as a separate vault protocol. The existing last-writer-wins engine is left alone. A Node adapter runs the same code on the owner's server. Free-plan limits are confirmed at G0-07.
+
+Still open: the crypto design reviewer for G0-02.
 
 ## Next steps
 
