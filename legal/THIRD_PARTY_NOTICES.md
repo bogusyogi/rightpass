@@ -1,7 +1,7 @@
 # RightPass Third-Party Notices
 
 Build provenance: RightPass 0.1.0, effective 2026-10-24.
-inputs: pnpm-lock.yaml sha256 a8479591bb9573d64ac0af24581d639d3eb570957ca0318446a2b01840b06dfe; Cargo.lock sha256 cd1ddad960b4aa39800e9905106bf9124b053906ea6044ac7bdfe3b8da19fd9f; legal/THIRD_PARTY_NPM_LICENSES.html sha256 ec35e59559ed1871a112cd22b33f608daf3a0565939af7418b0fd3e731d7ffb2.
+inputs: pnpm-lock.yaml sha256 a1577ae6b771e9ce2c6fa3e82b7068f3642957564b98258e5d0c71ab01c781d4; Cargo.lock sha256 cd1ddad960b4aa39800e9905106bf9124b053906ea6044ac7bdfe3b8da19fd9f; legal/THIRD_PARTY_NPM_LICENSES.html sha256 cd45c2a1f5ad434d58b7b4b35c5f48dbbfaac0a62e834f093e8a2e195230dc01.
 generated-by=@rightkit/legal legal-snapshot from legal/NOTICES.template.md
 
 RightPass includes third-party software that stays under its own licences. This notice does not reduce any permission those licences grant.
