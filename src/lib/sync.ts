@@ -84,7 +84,7 @@ export type PairingMessage = Record<string, unknown>;
 export interface JoinBundle { roster: unknown[]; sealed: string }
 
 export interface PairDone { enrolled: string; granted_keys: number; step?: "done"; relay?: boolean; bundle?: JoinBundle }
-export interface PairPoll extends Partial<PairDone> { session: string; step: "waiting_request" | "waiting_reveal" | "code" | "waiting_countersignature" | "done"; code?: string | null }
+export interface PairPoll extends Partial<Omit<PairDone, "step">> { session: string; step: "waiting_request" | "waiting_reveal" | "code" | "waiting_countersignature" | "done"; code?: string | null }
 export interface JoinBegin { session: string; request: PairingMessage; device_id: string; relay: boolean; expires_in: number }
 export interface JoinOffer { session: string; pending?: boolean; reveal?: PairingMessage; code?: string }
 export interface JoinCountersign { session: string; pending?: boolean; countersignature?: string }
