@@ -2,6 +2,7 @@
 # Dev build of the desktop app for the CI dev-artifact jobs (devArtifact.buildScript).
 # macOS: target/release/bundle/macos/RightPass.app, signed afterwards by the dev-mac-sign job.
 # Windows: target/release/rightpass.exe with the engine beside it, uploaded unsigned.
+# Both are also staged in dist-dev/ for the manual dev-build workflow.
 # No updater artifacts: those need the suite updater key, which a dev build never holds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,8 +18,15 @@ mkdir -p src-tauri/binaries
 cp "target/release/rightpass-engine$ext" "src-tauri/binaries/rightpass-engine-$host$ext"
 
 overrides='{"build":{"beforeBuildCommand":""},"bundle":{"createUpdaterArtifacts":false}}'
+rm -rf dist-dev && mkdir -p dist-dev
 case "$host" in
-  *apple-darwin) pnpm exec tauri build --ci --bundles app --config "$overrides" ;;
-  *windows*) pnpm exec tauri build --ci --no-bundle --config "$overrides" ;;
+  *apple-darwin)
+    pnpm exec tauri build --ci --bundles app --config "$overrides"
+    ditto -c -k --keepParent target/release/bundle/macos/RightPass.app dist-dev/RightPass-macos.zip
+    ;;
+  *windows*)
+    pnpm exec tauri build --ci --no-bundle --config "$overrides"
+    cp target/release/rightpass.exe target/release/rightpass-engine.exe dist-dev/
+    ;;
   *) echo "dev-app: no dev build for $host" >&2; exit 1 ;;
 esac

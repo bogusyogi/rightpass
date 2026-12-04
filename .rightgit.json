@@ -40,5 +40,39 @@
     "macAppPath": "target/release/bundle/macos/RightPass.app",
     "windowsGlob": "target/release/rightpass*.exe",
     "dispatch": true
+  },
+  "workflows": {
+    "dev-build": {
+      "kind": "custom",
+      "file": "dev-build.yml",
+      "on": {
+        "workflow_dispatch": true
+      },
+      "runsOn": [
+        "macos-15",
+        "windows-2025"
+      ],
+      "timeoutMinutes": 90,
+      "concurrency": {
+        "group": "rightpass-dev-build",
+        "cancelInProgress": true
+      },
+      "toolchain": {
+        "rust": "1.98.0"
+      },
+      "steps": [
+        {
+          "name": "Build dev app",
+          "shell": "bash",
+          "run": "pnpm run ci:dev-app"
+        }
+      ],
+      "artifact": {
+        "name": "rightpass-dev-{os}-{sha}",
+        "path": "dist-dev/*",
+        "retentionDays": 14,
+        "ifNoFilesFound": "error"
+      }
+    }
   }
 }
