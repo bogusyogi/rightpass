@@ -12,6 +12,7 @@
     "check": "rightkit-gate check",
     "dev": "vite --host 127.0.0.1 --port 5190 --strictPort",
     "build": "pnpm exec vite build",
+    "ci:dev-app": "bash scripts/dev-app.sh",
     "typecheck": "tsc --noEmit",
     "brand:sync": "rightkit-theme generate assets/brand/brand.json --out src/brand.css --format tailwind",
     "brand:check": "rightkit-theme generate assets/brand/brand.json --out src/brand.css --format tailwind --check",

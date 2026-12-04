@@ -30,5 +30,14 @@
   "concurrency": {
     "mainPushes": "queue",
     "reason": "the rendered supersede job trips the actionlint script-size limit of the Class A check; every default-branch commit keeps its own gate result until that render is fixed in RightKit"
+  },
+  "devArtifact": {
+    "mac": "notarize",
+    "windows": "unsigned",
+    "parallel": true,
+    "buildScript": "ci:dev-app",
+    "retentionDays": 14,
+    "macAppPath": "target/release/bundle/macos/RightPass.app",
+    "windowsGlob": "target/release/rightpass*.exe"
   }
 }
