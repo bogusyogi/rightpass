@@ -26,7 +26,7 @@ rightkit-sidecar = "=0.3.4"
 # The vault: key hierarchy, encrypted vault file and the `vault.*` command set, with the device Secret Key kept in
 # the OS credential store (rightkit-credentials).
 # 0.2.0 adds `broker`: the engine process hosts the vault as the per-user local service (the one holder of keys).
-rightkit-password-vault = { version = "=0.2.0", features = ["engine", "os-keystore", "broker"] }
+rightkit-password-vault = { version = "=0.2.0", features = ["engine", "os-keystore", "broker", "protected-unlock"] }
 # The broker's transport and caller-identity types (Suite, PeerPolicy, SigningIdentity) come from rightkit-daemon.
 rightkit-daemon = "=0.9.5"
 # Session lock, suspend and sleep events: the one owner of the device's power and session state. Locks the vault.

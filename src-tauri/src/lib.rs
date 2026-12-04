@@ -6,6 +6,7 @@
 //! can move it in a release build). `services` registers the settings, legal-receipt, licence and HTTP owners under
 //! the shell's host caller policy.
 
+pub mod quickfill;
 pub mod services;
 
 use std::path::PathBuf;
@@ -163,6 +164,11 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
             let engine = EngineSupervisor::new(engine_config(engine_path(app.handle())?)?);
             engine.start()?;
             app.manage(Arc::new(engine));
+            // W2-07: the global Quick Access fill hotkey. A hotkey that cannot register (another program owns it) is
+            // reported and the app runs without it: the in-window Quick Access still works.
+            if let Err(error) = quickfill::install(app.handle()) {
+                eprintln!("RightPass quick fill is unavailable: {error}");
+            }
             Ok(())
         })
         // The shell's handler! registers its own commands and, with the `logs` feature, rightkit_logs_write/collect/clear.
@@ -173,6 +179,7 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
         .build(tauri::generate_context!())?
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                quickfill::shutdown(app);
                 if let Some(engine) = app.try_state::<Arc<EngineSupervisor>>() {
                     engine.shutdown();
                 }

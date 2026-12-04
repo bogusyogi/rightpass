@@ -60,6 +60,14 @@ rightkit-http = { version = "=0.4.1", default-features = false }
 # rightkit-qa launched with a valid owner pass; a customer's copy cannot be driven. QA drives the installed app (qa-e2e/).
 rightkit-control = "=0.6.3"
 
+# W2-07 Quick Access fill (Windows). `rightkit-automation::desktop::verified_fill` pins the foreground target before the
+# picker shows, re-proves it after, and types with an abort on any focus change; `rightkit-hotkeys` registers the global
+# hotkey. 0.7.9 carries `verified_fill` (RightKit crates/rightkit-automation/CHANGELOG.md): the pin resolves only once that
+# release is published, and `packages/release/rightkit-versions.json` must list it with the rest of the published set.
+[target.'cfg(windows)'.dependencies]
+rightkit-automation = { version = "=0.7.9", default-features = false, features = ["desktop-context"] }
+rightkit-hotkeys = "=0.1.8"
+
 [features]
 default = []
 # Tauri's embedded-frontend mode (`tauri build` selects it).
