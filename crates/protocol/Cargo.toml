@@ -17,7 +17,7 @@ rightkit-daemon = "=0.9.5"
 # rightkit-roots: where the release-or-test decision and the roots live since rightkit-daemon 0.9 (its `mode` is a deprecated alias).
 rightkit-roots = "=0.3.0"
 # rightkit-fs: owner-only directory creation (M8).
-rightkit-fs = { version = "=0.5.2", features = ["fs"] }
+rightkit-fs = { version = "=0.5.3", features = ["fs"] }
 
 [lints]
 workspace = true
