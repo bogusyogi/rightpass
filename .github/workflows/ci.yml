@@ -33,6 +33,18 @@ jobs:
         if: github.event_name == 'pull_request'
         shell: bash
         run: git update-ref "refs/remotes/origin/main" "$(git rev-parse --verify 'HEAD^1^{commit}')"
+      - name: Attach the pull request checkout to a branch for right-release
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          RIGHT_GIT_PR_HEAD: ${{ github.head_ref }}
+        run: git switch -C "$RIGHT_GIT_PR_HEAD"
+      - name: Fetch the default branch for the gate's merge-base rules
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          RIGHT_GIT_REPO_DEFAULT: ${{ github.event.repository.default_branch }}
+        run: git fetch --no-tags --unshallow origin "+refs/heads/$RIGHT_GIT_REPO_DEFAULT:refs/remotes/origin/main"
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "24"
@@ -113,6 +125,12 @@ jobs:
         if: github.event_name == 'pull_request'
         shell: bash
         run: git update-ref "refs/remotes/origin/main" "$(git rev-parse --verify 'HEAD^1^{commit}')"
+      - name: Attach the pull request checkout to a branch for right-release
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          RIGHT_GIT_PR_HEAD: ${{ github.head_ref }}
+        run: git switch -C "$RIGHT_GIT_PR_HEAD"
       - name: Restore last green commit marker
         if: github.event_name != 'pull_request'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
