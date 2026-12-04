@@ -1,1 +1,1 @@
-{ "owners": { "crates/env": ["disallowed_methods"] } }
+{ "owners": { "crates/env": ["disallowed_methods"], "qa-e2e/crates/env": ["disallowed_methods"] } }
