@@ -13,7 +13,7 @@ import { errorText } from "./lib/session";
 import { shell, shellBridge } from "./lib/shell";
 import Setup, { setupComplete } from "./Setup";
 import { COPY } from "./copy";
-import { PENDING } from "./fixtures/synthetic";
+import { agents } from "./lib/agents";
 import { ITEM_KINDS, isLocked, vault, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
 import Workspace from "./views/Workspace";
 import { version } from "../package.json";
@@ -24,7 +24,7 @@ const STATUS_POLL_MS = 10_000;
 const count = (n: number) => (n > 0 ? String(n) : undefined);
 
 // Composition: which destinations exist and their order. The shell draws the fused sidebar, titlebar and active row.
-function navFor(collections: readonly Collection[], items: readonly ItemSummary[]): readonly NavGroup[] {
+function navFor(collections: readonly Collection[], items: readonly ItemSummary[], pending: number): readonly NavGroup[] {
   return [
     { title: N.vaults, items: [
       { id: "all", label: N.all, badge: count(items.length) },
@@ -32,7 +32,7 @@ function navFor(collections: readonly Collection[], items: readonly ItemSummary[
     ] },
     { title: N.types, items: ITEM_KINDS.map((k) => ({ id: `kind:${k}`, label: N[k], badge: count(items.filter((i) => i.kind === k).length) })) },
     { title: N.agents, items: [
-      { id: "approvals", label: N.approvals, badge: count(PENDING.length) },
+      { id: "approvals", label: N.approvals, badge: count(pending) },
       { id: "principals", label: N.principals },
       { id: "activity", label: N.activity },
     ] },
@@ -62,6 +62,7 @@ export default function App() {
   const [vaultError, setVaultError] = useState("");
   const [notice, setNotice] = useState("");
   const [quickOpen, setQuickOpen] = useState(false);
+  const [pending, setPending] = useState(0);
   const platform = detectPlatform();
   const inApp = phase.kind === "app";
   const unlocked = status?.unlocked === true;
@@ -104,6 +105,15 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [inApp, unlocked, drop, markLocked]);
 
+  // The Approvals badge: how many agent requests wait. A count only; the view itself reads the details.
+  useEffect(() => {
+    if (!inApp || !unlocked) { setPending(0); return; }
+    const read = () => { if (document.visibilityState === "visible") void agents.approvals().then((r) => setPending(r.length), () => undefined); };
+    read();
+    const timer = window.setInterval(read, 3_000);
+    return () => window.clearInterval(timer);
+  }, [inApp, unlocked]);
+
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -123,7 +133,7 @@ export default function App() {
   if (phase.kind === "setup") return <Setup licensing={phase.licensing} onDone={() => setPhase({ kind: "app", licensing: phase.licensing })} />;
 
   const openExternal = (url: string) => shell?.openExternal(url);
-  const nav = navFor(collections, items);
+  const nav = navFor(collections, items, pending);
   // Lock: the engine drops its keys first. If it refuses, say so and keep showing the truth (still unlocked).
   const lock = async () => {
     setNotice("");
@@ -151,7 +161,7 @@ export default function App() {
         <>
           <StatusRow tone={doctor ? "ok" : "idle"} label={COPY.status.engine} value={doctor ? COPY.status.engineRunning : COPY.status.engineValue} />
           <StatusRow tone="idle" label={COPY.status.sync} value={COPY.status.syncValue} />
-          <StatusRow tone="ok" label={COPY.status.agents} value={COPY.status.agentsValue} />
+          <StatusRow tone={pending > 0 ? "ok" : "idle"} label={COPY.status.agents} value={pending > 0 ? COPY.status.agentsWaiting(pending) : COPY.status.agentsValue} />
           <div className="rp-faint flex items-center justify-between px-2 text-xs">
             <span data-testid="platform">{platform}</span>
             <button

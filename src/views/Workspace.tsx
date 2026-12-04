@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Notice, useShortcuts } from "@rightkit/react-shell/react";
 import { COPY } from "../copy";
-import { PENDING, PRINCIPALS, RECEIPTS } from "../fixtures/synthetic";
 import { VaultSessionProvider } from "../lib/session";
 import type { Collection, ItemSummary, VaultStatus } from "../lib/vault";
 import AgentsView, { type AgentsSection } from "./AgentsView";
@@ -44,7 +43,7 @@ export default function Workspace(p: WorkspaceProps) {
   else if (p.vaultError) body = <p className="p-4" role="alert" data-testid="vault-error">{p.vaultError}</p>;
   else if (!p.status) body = <p className="p-4">Loading…</p>;
   else if (!unlocked) body = <UnlockView status={p.status} onUnlocked={p.onRefresh} />;
-  else if (agentsSection) body = <AgentsView section={agentsSection} pending={PENDING} principals={PRINCIPALS} receipts={RECEIPTS} />;
+  else if (agentsSection) body = <AgentsView section={agentsSection} />;
   else body = <VaultView key={p.active} items={p.items} collections={p.collections} onChanged={p.onRefresh} />;
 
   return (
