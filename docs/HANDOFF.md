@@ -7,7 +7,7 @@ Paste this into a Claude Code session on the Dell, run from a folder that holds 
 - **Repos:** `bogusyogi/rightpass` (the app) and `bogusyogi/rightkit` (all the logic). Work branch in both: `claude/trusting-pascal-d2wbu0`.
 - **RightPass PR:** bogusyogi/rightpass#2 → `master`, open. Head `17bbc29`.
 - **RightKit:** everything is merged to `main`. The branch matches main.
-- **Published packages:** `rightkit-password-vault 0.1.0` and `rightkit-credentials 0.5.12` (crates.io), `@rightkit/ci 0.3.12` (npm). RightPass pins them exactly. `@rightkit/release` is still 0.6.96.
+- **Published packages:** `rightkit-password-vault 0.1.0` and `rightkit-credentials 0.5.12` (crates.io), `@rightkit/ci 0.3.12` (npm). RightPass pins them exactly. `@rightkit/release` is 0.6.97 (published 4 Dec).
 - **Builds that work:** the `rightpass-dev-build` workflow builds an unsigned Mac `.app` and Windows `.exe` on every PR push. The last green run was 47266970705. Run 47270421293 on `17bbc29` was still going at handoff.
 - **Vault data:** use only synthetic/test entries until the crypto review is done.
 
