@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Field, FormStack, Input, Notice } from "@rightkit/react-shell/react";
 import { COPY } from "../copy";
 import { vault, VaultError, type VaultStatus } from "../lib/vault";
+import JoinView from "./JoinView";
 
 const T = COPY.unlock;
 
@@ -14,6 +15,7 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [kit, setKit] = useState<{ account: string; secret_key: string } | undefined>();
+  const [joining, setJoining] = useState(false);
   const creating = !status.exists;
 
   if (kit) {
@@ -29,6 +31,8 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
       </div>
     );
   }
+
+  if (joining) return <JoinView onJoined={onUnlocked} onCancel={() => setJoining(false)} />;
 
   const submit = async () => {
     setError("");
@@ -65,6 +69,7 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
       </FormStack>
       {error ? <Notice tone="bad" data-testid="unlock-error">{error}</Notice> : null}
       <div><Button variant="primary" type="submit" data-testid="unlock-submit" disabled={busy || password.length === 0}>{creating ? T.create : T.unlock}</Button></div>
+      {creating ? <div><Button variant="secondary" type="button" data-testid="join-link" onClick={() => setJoining(true)}>{COPY.join.link}</Button></div> : null}
       <p className="rp-faint m-0 text-xs">{T.review}</p>
     </form>
   );

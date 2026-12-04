@@ -18,7 +18,12 @@
 //!   sends it to the actor. A full reconcile against the vault (at start, on `vault.sync.now` and every tenth pass)
 //!   catches any write that did not pass through here.
 //! * Settings: `<data>/sync/settings.json`, `{"host": "<bare DNS name>"}`. No file, no sync: status says
-//!   `not_configured`. The bearer token is read from the OS credential store on every request.
+//!   `not_configured`. `vault.sync.configure` sets or clears the host; `vault.sync.set_token` stores or clears the
+//!   bearer token (write-only: no method returns it). The bearer token is read from the OS credential store on every
+//!   request.
+//! * Pairing: the approver half is here (`pair_begin`, `pair_confirm`), the joining half is `join` (a device with no
+//!   vault yet), the message transport is `relay` and the bundle bytes are `enroll`. Either side can carry its
+//!   messages through the worker's pairing relay or by copy and paste.
 //! * Device keys: 64 random bytes in the OS credential store, never in a file.
 //! * State: `<vault file>.sync`, owner-only, written whole with an atomic replace.
 use std::collections::BTreeSet;
@@ -33,14 +38,27 @@ use rightkit_password_vault::engine::{
     AgentHook, Caller, CommandSet, JobError, JobResult, Sink, VaultAccess, VaultHandle,
     AGENT_COLLECTION,
 };
-use rightkit_password_vault::{CollectionKeyExport, Error as VaultError, RevisionEnvelope, Vault};
+use rightkit_password_vault::{
+    CollectionKeyExport, Error as VaultError, RevisionEnvelope, RootKey, Vault,
+};
 use rightkit_vault_sync::http::base64_decode;
 use rightkit_vault_sync::{
     Action, ApproverSession, Config as SyncConfig, DeviceId, DeviceKeys, Error as SyncError,
-    HttpSyncServer, OpKind, PairingRequest, PairingReveal, RefusalCode, RosterEntry, SignedOp,
-    Snapshot, SyncClient, SyncReport, TransportError, MAX_WRONG_CODES,
+    HttpSyncServer, OpKind, PairingOffer, PairingRequest, PairingReveal, RefusalCode, RosterEntry,
+    SignedOp, Snapshot, SyncClient, SyncReport, TokenSource, TransportError, MAX_WRONG_CODES,
 };
 use serde_json::{json, Value};
+use zeroize::Zeroizing;
+
+mod enroll;
+mod join;
+mod relay;
+
+use enroll::{
+    hex_array, hex_decode, hex_encode, nonce16, random_array, seal_bundle, sha256, usable_enc_key,
+    Header, Transcript,
+};
+use relay::{Credential, Invitation, Relay, RelayError, Role};
 
 /// Window-only methods. They are registered on the window's stdio command set only: the broker lists none of them,
 /// so neither the CLI label nor the agent label can reach them.
@@ -51,7 +69,26 @@ pub const SYNC_METHODS: &[&str] = &[
     "vault.sync.pair_begin",
     "vault.sync.pair_confirm",
     "vault.sync.revoke",
+    "vault.sync.configure",
+    "vault.sync.set_token",
+    "vault.sync.join_begin",
+    "vault.sync.join_offer",
+    "vault.sync.join_confirm",
+    "vault.sync.join_countersign",
+    "vault.sync.join_finish",
 ];
+
+/// The part of [`SYNC_METHODS`] that joins this device to an existing account. They run with no vault and no sync actor.
+const JOIN_METHODS: &[&str] = &[
+    "vault.sync.join_begin",
+    "vault.sync.join_offer",
+    "vault.sync.join_confirm",
+    "vault.sync.join_countersign",
+    "vault.sync.join_finish",
+];
+
+/// The longest bearer token `vault.sync.set_token` stores.
+const MAX_TOKEN_BYTES: usize = 4096;
 
 /// The OS credential store namespace and accounts for this device's sync keys and the sync bearer token.
 const CREDENTIAL_SERVICE: &str = "com.orthiclabs.rightpass.sync";
@@ -99,6 +136,48 @@ fn text<'a>(params: &'a Value, name: &str) -> JobResult<&'a str> {
         .get(name)
         .and_then(Value::as_str)
         .ok_or_else(|| refuse("invalid", format!("missing text parameter `{name}`")))
+}
+
+/// The new device's request: the web form (`account`, `signKey`, `encKey`, `commit`, hex keys) or the crate's own
+/// (`sign_key`, `enc_key`).
+fn parse_request(value: &Value) -> Option<PairingRequest> {
+    let key = |camel: &str, snake: &str| -> Option<[u8; 32]> {
+        value
+            .get(camel)
+            .or_else(|| value.get(snake))
+            .and_then(Value::as_str)
+            .and_then(hex_array::<32>)
+    };
+    Some(PairingRequest {
+        account: value.get("account")?.as_str()?.to_string(),
+        sign_key: key("signKey", "sign_key")?,
+        enc_key: key("encKey", "enc_key")?,
+        commit: value.get("commit")?.as_str()?.to_string(),
+    })
+}
+
+/// The new device's reveal: `{"nonceNew": hex}` (the web form) or the crate's own `{"nonce_new": [..]}`.
+fn parse_reveal(value: &Value) -> Option<PairingReveal> {
+    let nonce = value.get("nonceNew").or_else(|| value.get("nonce_new"))?;
+    Some(PairingReveal {
+        nonce_new: nonce16(nonce)?,
+    })
+}
+
+/// The offer as the web vault reads it (`OfferWire` in `rightkit-vault-wasm`): camelCase, the nonce as hex.
+fn offer_value(offer: &PairingOffer) -> Value {
+    json!({
+        "approver": offer.approver.as_str(),
+        "root": offer.root.as_str(),
+        "nonceApprover": hex_encode(&offer.nonce_approver),
+    })
+}
+
+/// A countersignature: hex (what the web vault and `vault.sync.join_countersign` write) or base64 (what the first
+/// pairing screen asked for).
+fn decode_signature(text: &str) -> Option<Vec<u8>> {
+    let text = text.trim();
+    hex_decode(text).or_else(|| base64_decode(text))
 }
 
 fn off_status(configured: bool, code: &str, message: &str) -> Value {
@@ -160,6 +239,13 @@ impl Fail {
         match self {
             Fail::Locked => "the vault is locked".to_string(),
             Fail::Other(message) => message.clone(),
+        }
+    }
+
+    fn into_job(self) -> JobError {
+        match self {
+            Fail::Locked => refuse("locked", "the vault is locked"),
+            Fail::Other(message) => refuse("error", message),
         }
     }
 }
@@ -264,12 +350,23 @@ struct Running {
     stop: Arc<AtomicBool>,
 }
 
+/// The sync host as the settings file names it, or why the file could not be used.
+struct Settings {
+    host: Option<String>,
+    error: Option<String>,
+}
+
 /// The engine-wide sync state. Cheap and inert while the vault is locked.
 pub struct SyncHost {
     snapshot_path: PathBuf,
-    server_host: Option<String>,
-    config_error: Option<String>,
+    /// The vault file: a join writes it, and refuses to when it exists.
+    vault_path: PathBuf,
+    settings_path: PathBuf,
+    settings: Mutex<Settings>,
     store: Store,
+    /// The join in progress on this device, if any (it has no vault, so no actor owns it).
+    join: Mutex<Option<join::Join>>,
+    join_seq: AtomicU64,
     handle: Mutex<Option<VaultHandle>>,
     ctl: Mutex<Option<Running>>,
     status: Mutex<Value>,
@@ -284,7 +381,8 @@ impl SyncHost {
     pub fn new(vault_file: &Path, data: &Path) -> Result<Arc<SyncHost>, String> {
         let namespace = Namespace::new(CREDENTIAL_SERVICE).map_err(|e| e.to_string())?;
         let store = Store::open(StoreConfig::new(namespace));
-        let (server_host, config_error) = read_settings(&data.join("sync").join(SETTINGS_FILE));
+        let settings_path = data.join("sync").join(SETTINGS_FILE);
+        let (server_host, config_error) = read_settings(&settings_path);
         let status = match (&server_host, &config_error) {
             (_, Some(message)) => off_status(false, "not_configured", message),
             (None, None) => off_status(false, "not_configured", "no sync server is configured"),
@@ -292,9 +390,15 @@ impl SyncHost {
         };
         Ok(Arc::new(SyncHost {
             snapshot_path: vault_file.with_extension("rkpv.sync"),
-            server_host,
-            config_error,
+            vault_path: vault_file.to_path_buf(),
+            settings_path,
+            settings: Mutex::new(Settings {
+                host: server_host,
+                error: config_error,
+            }),
             store,
+            join: Mutex::new(None),
+            join_seq: AtomicU64::new(0),
             handle: Mutex::new(None),
             ctl: Mutex::new(None),
             status: Mutex::new(status),
@@ -332,6 +436,155 @@ impl SyncHost {
         }
     }
 
+    /// The configured sync host, if the settings name one.
+    fn server_host(&self) -> Option<String> {
+        match self.settings.lock() {
+            Ok(settings) => settings.host.clone(),
+            Err(_) => None,
+        }
+    }
+
+    /// Why the settings file could not be used, if it could not.
+    fn config_error(&self) -> Option<String> {
+        match self.settings.lock() {
+            Ok(settings) => settings.error.clone(),
+            Err(_) => None,
+        }
+    }
+
+    /// Sets (a bare DNS name, already checked) or clears the sync host: the settings file first, then the copy the
+    /// host and the actor read.
+    fn apply_host(&self, host: Option<String>) -> JobResult<()> {
+        match &host {
+            Some(name) => {
+                if let Some(dir) = self.settings_path.parent() {
+                    rightpass_protocol::ensure_private_dir(dir)
+                        .map_err(|m| refuse("settings", m))?;
+                }
+                let bytes = serde_json::to_vec(&json!({ "host": name }))
+                    .map_err(|_| refuse("settings", "the settings could not be encoded"))?;
+                rightkit_fs::atomic::atomic_write_private(&self.settings_path, &bytes).map_err(
+                    |e| {
+                        refuse(
+                            "settings",
+                            format!("the settings could not be written: {e}"),
+                        )
+                    },
+                )?;
+            }
+            None => match std::fs::remove_file(&self.settings_path) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => {
+                    return Err(refuse(
+                        "settings",
+                        format!("the settings could not be cleared: {e}"),
+                    ))
+                }
+            },
+        }
+        let mut settings = self
+            .settings
+            .lock()
+            .map_err(|_| refuse("settings", "the settings are unavailable"))?;
+        settings.host = host;
+        settings.error = None;
+        Ok(())
+    }
+
+    /// `vault.sync.configure {host}`: a bare DNS name sets the sync host, an empty or absent `host` clears it. A running
+    /// sync moves to the new host at once (its pins and checkpoints stay, so a different server is checked against
+    /// what this device has already verified); clearing the host stops it.
+    fn configure(host: &Arc<SyncHost>, params: &Value) -> JobResult<Value> {
+        let requested = match params.get("host") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(name)) => Some(name.trim()).filter(|name| !name.is_empty()),
+            Some(_) => return Err(refuse("invalid", "`host` must be text")),
+        };
+        let checked = match requested {
+            Some(name) => Some(relay::checked_host(name).map_err(|m| refuse("invalid", m))?),
+            None => None,
+        };
+        host.apply_host(checked.clone())?;
+        match checked {
+            Some(name) => {
+                if host.running() {
+                    let (reply, answer) = mpsc::channel();
+                    let cmd = Cmd::Window {
+                        method: "vault.sync.configure".to_string(),
+                        params: json!({ "host": name }),
+                        reply,
+                    };
+                    if host.send(cmd) {
+                        if let Ok(Err(error)) = answer.recv_timeout(REPLY_WAIT) {
+                            return Err(error);
+                        }
+                    }
+                } else {
+                    host.boot_failed.store(false, Ordering::SeqCst);
+                    SyncHost::ensure_started(host);
+                }
+            }
+            None => {
+                host.stop();
+                host.publish(off_status(
+                    false,
+                    "not_configured",
+                    "no sync server is configured",
+                ));
+            }
+        }
+        Ok(host.status_report())
+    }
+
+    /// `vault.sync.set_token {token}`: stores the bearer token in the OS credential store (account `sync-token`), or
+    /// clears it when `token` is empty or absent. Write-only: the token is never returned or logged, and the status
+    /// says only whether one is stored.
+    fn set_token(&self, params: &Value) -> JobResult<Value> {
+        let token = match params.get("token") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(token)) => {
+                Some(Zeroizing::new(token.trim().to_string())).filter(|token| !token.is_empty())
+            }
+            Some(_) => return Err(refuse("invalid", "`token` must be text")),
+        };
+        match token {
+            Some(token) => {
+                if token.len() > MAX_TOKEN_BYTES || token.chars().any(char::is_control) {
+                    return Err(refuse("invalid", "that is not a sync token"));
+                }
+                self.store
+                    .set_str(TOKEN_ACCOUNT, &token)
+                    .map_err(|e| refuse("key_store", e.to_string()))?;
+            }
+            None => {
+                self.store
+                    .delete(TOKEN_ACCOUNT)
+                    .map_err(|e| refuse("key_store", e.to_string()))?;
+            }
+        }
+        // A sync that was waiting on a token tries again at once.
+        self.boot_failed.store(false, Ordering::SeqCst);
+        Ok(json!({ "token_present": self.token_present() }))
+    }
+
+    fn token_present(&self) -> bool {
+        self.store.exists(TOKEN_ACCOUNT).unwrap_or(false)
+    }
+
+    /// The status the window reads: the actor's, plus the configured host (also while sync is off) and whether a token
+    /// is stored.
+    fn status_report(&self) -> Value {
+        let mut status = self.status_value();
+        if let Some(map) = status.as_object_mut() {
+            map.insert("token_present".to_string(), json!(self.token_present()));
+            if map.get("host").is_none_or(Value::is_null) {
+                map.insert("host".to_string(), json!(self.server_host()));
+            }
+        }
+        status
+    }
+
     fn publish(&self, status: Value) {
         if let Ok(mut slot) = self.status.lock() {
             *slot = status;
@@ -354,7 +607,7 @@ impl SyncHost {
                 let _sent = run.tx.send(Cmd::Stop).is_ok();
             }
         }
-        if self.server_host.is_some() {
+        if self.server_host().is_some() {
             self.publish(off_status(
                 true,
                 "locked",
@@ -388,12 +641,11 @@ impl SyncHost {
 
     /// Starts the actor if sync is configured, the vault is unlocked and none runs. Call it with no vault lock held.
     fn ensure_started(host: &Arc<SyncHost>) {
-        if host.server_host.is_none() {
+        if host.server_host().is_none() {
             let message = host
-                .config_error
-                .as_deref()
-                .unwrap_or("no sync server is configured");
-            host.publish(off_status(false, "not_configured", message));
+                .config_error()
+                .unwrap_or_else(|| "no sync server is configured".to_string());
+            host.publish(off_status(false, "not_configured", &message));
             return;
         }
         if host.boot_failed.load(Ordering::SeqCst) {
@@ -453,9 +705,17 @@ impl SyncHost {
 
     /// One of [`SYNC_METHODS`].
     fn window_call(host: &Arc<SyncHost>, method: &str, params: &Value) -> JobResult<Value> {
+        if JOIN_METHODS.contains(&method) {
+            return join::call(host, method, params);
+        }
+        match method {
+            "vault.sync.configure" => return SyncHost::configure(host, params),
+            "vault.sync.set_token" => return host.set_token(params),
+            _ => {}
+        }
         SyncHost::ensure_started(host);
         if method == "vault.sync.status" {
-            return Ok(host.status_value());
+            return Ok(host.status_report());
         }
         let (reply, answer) = mpsc::channel();
         let cmd = Cmd::Window {
@@ -739,13 +999,31 @@ struct Counters {
     overflow: usize,
 }
 
+/// The approver's end of the pairing relay: the mailbox and the number of the last message of the new device used.
+struct PairRelay {
+    relay: Relay,
+    last_n: u64,
+}
+
 struct Pairing {
     id: String,
-    session: ApproverSession,
+    /// Made when the new device's request is in: at once when it was carried by hand, from the relay otherwise.
+    session: Option<ApproverSession>,
     started: Instant,
     wrong: u32,
     draft: Option<RosterEntry>,
     dead: bool,
+    relay: Option<PairRelay>,
+    /// What both sides put in the bundle transcript: the relay slot, or `join::PASTE_SLOT` when carried by hand.
+    slot: String,
+    /// The short code to show, once the new device's reveal is in.
+    code: Option<String>,
+    confirmed: bool,
+    /// The recovery generation sealed into the bundle (the web vault pins it; 0 when none was registered).
+    generation: u64,
+    /// The answer of the enrollment once it is done, and the bundle that the relay has not taken yet.
+    finished: Option<Value>,
+    outbox: Option<String>,
 }
 
 struct CollectionFacts {
@@ -833,6 +1111,31 @@ fn device_keys(store: &Store) -> Result<DeviceKeys, String> {
     keys
 }
 
+/// The bearer token, read from the OS credential store before every request.
+fn token_source(store: &Store) -> TokenSource {
+    let store = store.clone();
+    Box::new(move || store.get_text(TOKEN_ACCOUNT).ok().flatten())
+}
+
+/// The state file's bytes: the client's snapshot, which collections are registered, and any halt.
+fn encode_state(
+    account: &str,
+    halt: Option<&str>,
+    registered: &BTreeSet<String>,
+    snapshot: Snapshot,
+) -> Result<Vec<u8>, String> {
+    let snapshot = serde_json::to_value(snapshot)
+        .map_err(|e| format!("the sync state could not be encoded: {e}"))?;
+    let document = json!({
+        "format": STATE_FORMAT,
+        "account": account,
+        "halt": halt,
+        "registered": registered.iter().collect::<Vec<_>>(),
+        "snapshot": snapshot,
+    });
+    serde_json::to_vec(&document).map_err(|e| format!("the sync state could not be encoded: {e}"))
+}
+
 type BootError = (String, String);
 
 fn boot_error(code: &str, message: impl Into<String>) -> BootError {
@@ -861,18 +1164,13 @@ fn actor_main(
 impl Actor {
     fn boot(host: &Arc<SyncHost>, handle: VaultHandle) -> Result<Actor, BootError> {
         let server_host = host
-            .server_host
-            .clone()
+            .server_host()
             .ok_or_else(|| boot_error("not_configured", "no sync server is configured"))?;
         let account = with_vault(&handle, |v| Ok(v.account().to_string()))
             .map_err(|f| boot_error("locked", f.text()))?;
         let keys = device_keys(&host.store).map_err(|m| boot_error("key_store", m))?;
-        let token_store = host.store.clone();
-        let server = HttpSyncServer::first_party(
-            &server_host,
-            Box::new(move || token_store.get_text(TOKEN_ACCOUNT).ok().flatten()),
-        )
-        .map_err(|e| boot_error("settings", e.to_string()))?;
+        let server = HttpSyncServer::first_party(&server_host, token_source(&host.store))
+            .map_err(|e| boot_error("settings", e.to_string()))?;
         let (client, registered, halt) = match std::fs::read(&host.snapshot_path) {
             Ok(bytes) => load_state(&bytes, &account, keys)?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -1010,6 +1308,7 @@ impl Actor {
             "vault.sync.pair_begin" => self.pair_begin(params),
             "vault.sync.pair_confirm" => self.pair_confirm(params),
             "vault.sync.revoke" => self.revoke(params),
+            "vault.sync.configure" => self.move_to_host(params),
             other => Err(refuse("unknown_method", format!("unknown method: {other}"))),
         }
     }
@@ -1045,31 +1344,106 @@ impl Actor {
         })
     }
 
-    /// Approver side, step 1: the new device's request in, the offer to carry back out.
+    /// Moves a running sync to the host `vault.sync.configure` just saved.
+    fn move_to_host(&mut self, params: &Value) -> JobResult<Value> {
+        let name = text(params, "host")?;
+        self.server = HttpSyncServer::first_party(name, token_source(&self.host.store))
+            .map_err(|e| refuse("invalid", e.to_string()))?;
+        self.pass(true);
+        Ok(self.status())
+    }
+
+    /// Approver side, step 1. With the new device's `request` (carried by hand) the answer is the offer to carry back.
+    /// Without one the pairing goes through the sync worker's relay: a slot is opened and the answer is the invitation
+    /// text for the new device; `pair_confirm {poll: true}` then moves the pairing along. `generation` (optional) is
+    /// the recovery generation sealed into the bundle for the web vault's pin.
     fn pair_begin(&mut self, params: &Value) -> JobResult<Value> {
-        let request: PairingRequest =
-            serde_json::from_value(params.get("request").cloned().unwrap_or(Value::Null))
-                .map_err(|_| refuse("invalid", "`request` is not a pairing request"))?;
-        let (session, offer) = self.client.begin_pairing(&request).map_err(sync_refusal)?;
+        let generation = params
+            .get("generation")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        let by_hand = match params.get("request") {
+            None | Some(Value::Null) => None,
+            Some(value) => Some(
+                parse_request(value)
+                    .ok_or_else(|| refuse("invalid", "`request` is not a pairing request"))?,
+            ),
+        };
         self.pairing_seq = self.pairing_seq.saturating_add(1);
         let id = format!("pair-{}", self.pairing_seq);
-        self.pairing = Some(Pairing {
+        let mut pairing = Pairing {
             id: id.clone(),
-            session,
+            session: None,
             started: Instant::now(),
             wrong: 0,
             draft: None,
             dead: false,
-        });
-        let offer = serde_json::to_value(&offer)
-            .map_err(|_| refuse("error", "the offer could not be encoded"))?;
-        Ok(json!({ "session": id, "offer": offer, "expires_in": PAIRING_TTL.as_secs() }))
+            relay: None,
+            slot: join::PASTE_SLOT.to_string(),
+            code: None,
+            confirmed: false,
+            generation,
+            finished: None,
+            outbox: None,
+        };
+        let reply = match by_hand {
+            Some(request) => {
+                let (session, offer) = self.client.begin_pairing(&request).map_err(sync_refusal)?;
+                pairing.session = Some(session);
+                json!({
+                    "session": id, "offer": offer_value(&offer),
+                    "expires_in": PAIRING_TTL.as_secs(), "relay": false,
+                })
+            }
+            None => {
+                if !self.client.is_member() {
+                    return Err(sync_refusal(SyncError::NotEnrolled));
+                }
+                let name = self.host.server_host().ok_or_else(|| {
+                    refuse(
+                        "not_configured",
+                        "set the sync host to pair through the relay, or pair by hand",
+                    )
+                })?;
+                let slot = random_array::<16>().map_err(|m| refuse("error", m))?;
+                let secret = random_array::<16>().map_err(|m| refuse("error", m))?;
+                let slot = hex_encode(&slot);
+                let relay = Relay::new(
+                    &name,
+                    &slot,
+                    Role::Approver,
+                    Credential::Bearer(token_source(&self.host.store)),
+                )
+                .map_err(|m| refuse("invalid", m))?;
+                relay
+                    .open(&hex_encode(&sha256(&secret)))
+                    .map_err(RelayError::into_job)?;
+                let invitation = Invitation {
+                    account: self.account.clone(),
+                    slot: slot.clone(),
+                    secret: hex_encode(&secret),
+                };
+                pairing.slot = slot;
+                pairing.relay = Some(PairRelay { relay, last_n: 0 });
+                json!({
+                    "session": id, "invitation": invitation.text(),
+                    "expires_in": PAIRING_TTL.as_secs(), "relay": true,
+                })
+            }
+        };
+        self.pairing = Some(pairing);
+        Ok(reply)
     }
 
     /// Approver side, steps 2 to 4, told apart by the parameter that is present:
     /// `reveal` (the new device's reveal) answers the short code to show; `code` (what the person read off the new
-    /// device) answers the draft roster entry for the new device to countersign; `countersignature` (base64)
-    /// enrolls the device and wraps the collection keys to it.
+    /// device) answers the draft roster entry for the new device to countersign; `countersignature` (hex) enrolls the
+    /// device, wraps the collection keys to it and seals the Account Root Key and the vault header to it: the answer
+    /// carries the `bundle` to take to the new device.
+    /// With the relay (`pair_begin` without a request) `poll: true` takes the new device's messages from it and sends the
+    /// approver's: the answer says which `step` the pairing is at (`waiting_request`, `waiting_reveal`, `code` with
+    /// the digits to show, `waiting_countersignature`) and, when the new device is enrolled, the same answer as
+    /// `countersignature` without the bundle, which the relay carried. `code` then also sends the draft through it.
     fn pair_confirm(&mut self, params: &Value) -> JobResult<Value> {
         let id = text(params, "session")?;
         let mut pairing = match self.pairing.take() {
@@ -1105,17 +1479,30 @@ impl Actor {
     }
 
     fn pair_step(&mut self, pairing: &mut Pairing, params: &Value) -> JobResult<(Value, bool)> {
+        if pairing.finished.is_some() {
+            return self.pair_flush(pairing);
+        }
+        if params.get("poll").and_then(Value::as_bool) == Some(true) {
+            return self.pair_poll(pairing);
+        }
+        let not_ready = |message: &'static str| refuse("pairing_order", message);
         if let Some(reveal) = params.get("reveal") {
-            let reveal: PairingReveal = serde_json::from_value(reveal.clone())
-                .map_err(|_| refuse("invalid", "`reveal` is not a pairing reveal"))?;
-            let code = pairing
+            let reveal = parse_reveal(reveal)
+                .ok_or_else(|| refuse("invalid", "`reveal` is not a pairing reveal"))?;
+            let session = pairing
                 .session
-                .receive_reveal(&reveal)
-                .map_err(sync_refusal)?;
+                .as_mut()
+                .ok_or_else(|| not_ready("the new device's request has not arrived"))?;
+            let code = session.receive_reveal(&reveal).map_err(sync_refusal)?;
+            pairing.code = Some(code.clone());
             return Ok((json!({ "session": pairing.id, "code": code }), true));
         }
         if let Some(typed) = params.get("code").and_then(Value::as_str) {
-            if let Err(e) = pairing.session.confirm_code(typed) {
+            let session = pairing
+                .session
+                .as_mut()
+                .ok_or_else(|| not_ready("the new device's request has not arrived"))?;
+            if let Err(e) = session.confirm_code(typed) {
                 pairing.wrong += 1;
                 if pairing.wrong >= MAX_WRONG_CODES {
                     pairing.dead = true;
@@ -1128,39 +1515,212 @@ impl Actor {
             }
             let draft = self
                 .client
-                .draft_enrollment(&pairing.session)
+                .draft_enrollment(session)
                 .map_err(sync_refusal)?;
             let encoded = serde_json::to_value(&draft)
                 .map_err(|_| refuse("error", "the draft could not be encoded"))?;
+            if let Some(link) = &pairing.relay {
+                link.relay
+                    .post(relay::DRAFT, &encoded.to_string())
+                    .map_err(RelayError::into_job)?;
+            }
+            pairing.confirmed = true;
             pairing.draft = Some(draft);
-            return Ok((json!({ "session": pairing.id, "draft": encoded }), true));
+            return Ok((
+                json!({
+                    "session": pairing.id, "draft": encoded,
+                    "relay": pairing.relay.is_some(),
+                }),
+                true,
+            ));
         }
         if let Some(signature) = params.get("countersignature").and_then(Value::as_str) {
-            let signature = base64_decode(signature)
-                .ok_or_else(|| refuse("invalid", "`countersignature` is not base64"))?;
-            let draft = pairing
-                .draft
-                .take()
-                .ok_or_else(|| refuse("pairing_order", "confirm the code first"))?;
-            let entry = self
-                .client
-                .finish_enrollment(draft, signature)
-                .map_err(sync_refusal)?;
-            let granted = self
-                .client
-                .grant_keys(&entry.device)
-                .map_err(sync_refusal)?;
-            self.unsaved = true;
-            self.publish();
-            return Ok((
-                json!({ "enrolled": entry.device.as_str(), "granted_keys": granted }),
-                false,
-            ));
+            let signature = decode_signature(signature)
+                .ok_or_else(|| refuse("invalid", "`countersignature` is not hex or base64"))?;
+            return self.enroll(pairing, signature);
         }
         Err(refuse(
             "invalid",
-            "send `reveal`, `code` or `countersignature`",
+            "send `reveal`, `code`, `countersignature` or `poll`",
         ))
+    }
+
+    /// The relay's side of the pairing: take what the new device has sent and answer it, in order. A message that is
+    /// not the one expected next ends the pairing (a correct device never sends one).
+    fn pair_poll(&mut self, pairing: &mut Pairing) -> JobResult<(Value, bool)> {
+        let messages = match &pairing.relay {
+            Some(link) => link
+                .relay
+                .fetch(link.last_n)
+                .map_err(RelayError::into_job)?,
+            None => {
+                return Err(refuse(
+                    "invalid",
+                    "this pairing carries its messages by hand: use `reveal`, `code` and `countersignature`",
+                ))
+            }
+        };
+        for message in messages {
+            match message.kind.as_str() {
+                relay::REQUEST if pairing.session.is_none() => {
+                    let request = serde_json::from_str::<Value>(&message.body)
+                        .ok()
+                        .and_then(|value| parse_request(&value))
+                        .ok_or_else(|| {
+                            refuse("invalid", "the new device's request is not valid")
+                        })?;
+                    let (session, offer) =
+                        self.client.begin_pairing(&request).map_err(sync_refusal)?;
+                    if let Some(link) = &pairing.relay {
+                        link.relay
+                            .post(relay::OFFER, &offer_value(&offer).to_string())
+                            .map_err(RelayError::into_job)?;
+                    }
+                    pairing.session = Some(session);
+                }
+                relay::REVEAL if pairing.session.is_some() && pairing.code.is_none() => {
+                    let reveal = serde_json::from_str::<Value>(&message.body)
+                        .ok()
+                        .and_then(|value| parse_reveal(&value))
+                        .ok_or_else(|| refuse("invalid", "the new device's reveal is not valid"))?;
+                    if let Some(session) = pairing.session.as_mut() {
+                        pairing.code = Some(session.receive_reveal(&reveal).map_err(sync_refusal)?);
+                    }
+                }
+                relay::COUNTERSIGNATURE if pairing.draft.is_some() => {
+                    let signature = hex_decode(&message.body).ok_or_else(|| {
+                        refuse("invalid", "the new device's countersignature is not valid")
+                    })?;
+                    // The cursor stays: a call that fails before the device is enrolled reads this message again.
+                    return self.enroll(pairing, signature);
+                }
+                _ => {
+                    pairing.dead = true;
+                    return Err(refuse(
+                        "pairing_order",
+                        "the new device sent a message out of order",
+                    ));
+                }
+            }
+            if let Some(link) = pairing.relay.as_mut() {
+                link.last_n = message.n;
+            }
+        }
+        let step = match (&pairing.session, &pairing.code, pairing.confirmed) {
+            (None, _, _) => "waiting_request",
+            (Some(_), None, _) => "waiting_reveal",
+            (Some(_), Some(_), false) => "code",
+            (Some(_), Some(_), true) => "waiting_countersignature",
+        };
+        let code = pairing.code.as_ref().filter(|_| !pairing.confirmed);
+        Ok((
+            json!({ "session": pairing.id, "step": step, "code": code }),
+            true,
+        ))
+    }
+
+    /// The enrollment is done; send the bundle the relay did not take yet and give the answer again.
+    fn pair_flush(&mut self, pairing: &mut Pairing) -> JobResult<(Value, bool)> {
+        if let (Some(body), Some(link)) = (&pairing.outbox, &pairing.relay) {
+            link.relay
+                .post(relay::BUNDLE, body)
+                .map_err(RelayError::into_job)?;
+        }
+        pairing.outbox = None;
+        let reply = pairing
+            .finished
+            .clone()
+            .ok_or_else(|| refuse("error", "the pairing has no result"))?;
+        Ok((reply, false))
+    }
+
+    /// The Account Root Key and the vault's public header, read under the vault lock for this call only.
+    fn enrollment_material(&self) -> JobResult<(RootKey, Header)> {
+        let (root, file) = with_vault(&self.handle, |v| Ok((v.export_root_key()?, v.to_bytes()?)))
+            .map_err(Fail::into_job)?;
+        let header = Header::from_file(&file).filter(|h| h.vault_id == self.account);
+        let header = header.ok_or_else(|| {
+            refuse(
+                "error",
+                "this vault's file is not in a format a new device can be sent",
+            )
+        })?;
+        Ok((root, header))
+    }
+
+    /// The last step of the approver: the new device's countersignature enrolls it, the collection keys are wrapped to
+    /// it, and the Account Root Key and the vault header are sealed to its encryption key (see `enroll`). Everything
+    /// that can fail without a trace is checked first; once the entry is appended the device is enrolled, and a bundle
+    /// the relay did not take is kept and sent by the next call.
+    fn enroll(&mut self, pairing: &mut Pairing, signature: Vec<u8>) -> JobResult<(Value, bool)> {
+        let draft = pairing
+            .draft
+            .clone()
+            .ok_or_else(|| refuse("pairing_order", "confirm the code first"))?;
+        let proof = pairing
+            .session
+            .as_ref()
+            .ok_or_else(|| refuse("pairing_order", "the new device's request has not arrived"))?
+            .proof()
+            .map_err(sync_refusal)?;
+        if !usable_enc_key(&draft.enc_key) {
+            return Err(refuse("invalid", "the new device's key is not usable"));
+        }
+        let (root, header) = self.enrollment_material()?;
+        let entry = self
+            .client
+            .finish_enrollment(draft, signature)
+            .map_err(sync_refusal)?;
+        pairing.draft = None;
+        self.unsaved = true;
+        let granted = self
+            .client
+            .grant_keys(&entry.device)
+            .map_err(sync_refusal)?;
+        let roster = self.client.roster();
+        let transcript = Transcript {
+            slot: &pairing.slot,
+            account: &self.account,
+            approver: self.client.id().as_str(),
+            new_device: entry.device.as_str(),
+            root_device: roster.root().as_str(),
+            nonce_new: proof.nonce_new,
+            nonce_approver: proof.nonce_approver,
+            roster_seq: roster.head_seq(),
+            roster_head: roster.head_hash(),
+        };
+        let sealed = seal_bundle(
+            &transcript.hash(),
+            &entry.enc_key,
+            pairing.generation,
+            root.expose(),
+            &header.to_value(),
+        )
+        .map_err(|m| refuse("bundle_failed", m))?;
+        let entries = serde_json::to_value(roster.entries())
+            .map_err(|_| refuse("error", "the device list could not be encoded"))?;
+        let bundle = json!({ "roster": entries, "sealed": hex_encode(&sealed) });
+        let mut reply = json!({
+            "enrolled": entry.device.as_str(), "granted_keys": granted,
+            "step": "done", "relay": pairing.relay.is_some(),
+        });
+        if pairing.relay.is_none() {
+            if let Some(map) = reply.as_object_mut() {
+                map.insert("bundle".to_string(), bundle.clone());
+            }
+        }
+        pairing.finished = Some(reply.clone());
+        self.publish();
+        if let Some(link) = &pairing.relay {
+            let body = bundle.to_string();
+            if let Err(error) = link.relay.post(relay::BUNDLE, &body) {
+                pairing.outbox = Some(body);
+                return Err(error.into_job());
+            }
+        }
+        // The roster entry reaches the server now, so the new device's first sync finds it.
+        self.pass(true);
+        Ok((reply, false))
     }
 
     fn expire_pairing(&mut self) {
@@ -1609,7 +2169,7 @@ impl Actor {
             "code": code,
             "message": self.last.message,
             "problem": self.problem,
-            "host": self.host.server_host,
+            "host": self.host.server_host(),
             "account": self.account,
             "device_id": self.client.id().as_str(),
             "member": self.client.is_member(),
@@ -1642,24 +2202,15 @@ impl Actor {
 
     /// Writes the state file: the client's snapshot, which collections are registered, and any halt.
     fn persist(&mut self) {
-        let snapshot = match serde_json::to_value(self.client.snapshot()) {
-            Ok(value) => value,
-            Err(e) => {
-                self.problem = Some(format!("the sync state could not be encoded: {e}"));
-                return;
-            }
-        };
-        let document = json!({
-            "format": STATE_FORMAT,
-            "account": self.account,
-            "halt": self.halt.and_then(Halt::persisted),
-            "registered": self.registered.iter().collect::<Vec<_>>(),
-            "snapshot": snapshot,
-        });
-        let bytes = match serde_json::to_vec(&document) {
+        let bytes = match encode_state(
+            &self.account,
+            self.halt.and_then(Halt::persisted),
+            &self.registered,
+            self.client.snapshot(),
+        ) {
             Ok(bytes) => bytes,
-            Err(e) => {
-                self.problem = Some(format!("the sync state could not be encoded: {e}"));
+            Err(message) => {
+                self.problem = Some(message);
                 return;
             }
         };

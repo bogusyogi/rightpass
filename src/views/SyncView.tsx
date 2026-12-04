@@ -25,7 +25,7 @@ export default function SyncView({ section }: { section: SyncSection }) {
   return (
     <div className="h-full overflow-y-auto p-6" data-testid={`sync-${section}`}>
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        {section === "sync" ? <><Status /><Conflicts /></> : null}
+        {section === "sync" ? <><Status /><Settings /><Conflicts /></> : null}
         {section === "devices" ? <><Devices /><Pair /></> : null}
       </div>
     </div>
@@ -95,6 +95,62 @@ function Status() {
           {counts.map((line) => <Notice key={line} tone="info" data-testid="sync-count">{line}</Notice>)}
         </section>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * The sync server and its token. The host is written to the engine's settings file; the token goes to the system key
+ * store and is write-only: nothing here, and nothing the engine returns, ever holds it after the call.
+ */
+function Settings() {
+  const guard = useVaultGuard();
+  const [host, setHost] = useState("");
+  const [token, setToken] = useState("");
+  const [tokenPresent, setTokenPresent] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [info, setInfo] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    void guard(() => sync.status(), setNotice).then((status) => {
+      if (!live || !status) return;
+      setHost(status.host ?? "");
+      setTokenPresent(status.token_present === true);
+      setLoaded(true);
+    });
+    return () => { live = false; };
+  }, [guard]);
+
+  const act = async (work: () => Promise<void>) => {
+    setBusy(true); setNotice(""); setInfo("");
+    await guard(work, (m) => setNotice(m || T.failed));
+    setBusy(false);
+  };
+  const saveHost = () => void act(async () => { const status = await sync.configure(host.trim()); setHost(status.host ?? ""); setInfo(T.settings.saved); });
+  const saveToken = () => void act(async () => { const r = await sync.setToken(token.trim()); setToken(""); setTokenPresent(r.token_present); setInfo(T.settings.tokenStored); });
+  const clearToken = () => void act(async () => { const r = await sync.setToken(""); setToken(""); setTokenPresent(r.token_present); setInfo(T.settings.tokenCleared); });
+
+  return (
+    <>
+      <SectionTitle>{T.settingsTitle}</SectionTitle>
+      <section className="rp-panel flex flex-col gap-4 p-5" data-testid="sync-settings" aria-label={T.settingsTitle}>
+        <p className="rp-muted m-0 text-sm">{T.settings.intro}</p>
+        {notice ? <Notice tone="bad" data-testid="settings-notice">{notice}</Notice> : null}
+        {info ? <Notice tone="info" data-testid="settings-info">{info}</Notice> : null}
+        <FormStack>
+          <Field label={T.settings.host} note={T.settings.hostNote}>{(f) => (<Input {...f} data-testid="settings-host" className="rp-mono" autoComplete="off" spellCheck={false} disabled={!loaded} value={host} onChange={(e) => setHost(e.target.value)} />)}</Field>
+          <div><Button variant="primary" data-testid="settings-save-host" disabled={busy || !loaded} onClick={saveHost}>{T.settings.save}</Button></div>
+          <div className="rp-muted text-sm" data-testid="settings-token-state">{tokenPresent ? T.settings.tokenSet : T.settings.tokenNone}</div>
+          <Field label={T.settings.tokenNew} note={T.settings.tokenNote}>{(f) => (<Input {...f} data-testid="settings-token" className="rp-mono" type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} />)}</Field>
+          <div className="flex gap-2">
+            <Button variant="primary" data-testid="settings-save-token" disabled={busy || token.trim() === ""} onClick={saveToken}>{T.settings.tokenSave}</Button>
+            <Button variant="secondary" data-testid="settings-clear-token" disabled={busy || !tokenPresent} onClick={clearToken}>{T.settings.tokenClear}</Button>
+          </div>
+        </FormStack>
+      </section>
     </>
   );
 }
@@ -214,10 +270,13 @@ function Devices() {
   );
 }
 
-type PairStep = "request" | "offer" | "reveal" | "code" | "draft" | "done";
+type PairStep = "request" | "invite" | "waiting" | "offer" | "reveal" | "code" | "draft" | "bundle" | "done";
+
+/** How often the engine is asked for the new device's next message while the relay carries the pairing. */
+export const PAIR_POLL_MS = 2_000;
 
 /** The text of a pairing message, to carry to the other device as it is. */
-const wire = (message: PairingMessage): string => JSON.stringify(message);
+const wire = (message: object): string => JSON.stringify(message);
 
 function parseMessage(raw: string): PairingMessage | undefined {
   try {
@@ -229,14 +288,15 @@ function parseMessage(raw: string): PairingMessage | undefined {
 }
 
 /**
- * Pairing, approver side. Three short messages go between the devices (the engine and the sync server carry no
- * pairing relay yet), and the person compares a six-digit code. The code is what authorises the new device: a
- * message carried by anything in between cannot make the two codes agree.
+ * Pairing, approver side. Either the sync server carries the messages (the new device pastes an invitation) or the
+ * person carries them by hand, and the person compares a six-digit code. The code is what authorises the new device:
+ * a message carried by anything in between cannot make the two codes agree.
  */
 function Pair() {
   const guard = useVaultGuard();
   const [step, setStep] = useState<PairStep>("request");
   const [session, setSession] = useState("");
+  const [relayed, setRelayed] = useState(false);
   const [input, setInput] = useState("");
   const [typed, setTyped] = useState("");
   const [out, setOut] = useState("");
@@ -245,16 +305,17 @@ function Pair() {
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const reset = () => { setStep("request"); setSession(""); setInput(""); setTyped(""); setOut(""); setCode(""); setNotice(""); setCopied(false); };
+  const reset = useCallback(() => { setStep("request"); setSession(""); setRelayed(false); setInput(""); setTyped(""); setOut(""); setCode(""); setNotice(""); setCopied(false); }, []);
 
   /** A refusal that ends the session sends the person back to the start with the reason. */
-  const failure = (message: string, e?: unknown) => {
+  const failure = useCallback((message: string, e?: unknown) => {
     const c = e instanceof EngineError ? e.code : "";
     if (c === "pairing_burned") { reset(); setNotice(T.pair.burned); }
     else if (c === "pairing_unknown") { reset(); setNotice(T.pair.unknown); }
     else if (c === "pairing_expired") { reset(); setNotice(T.pair.expired); }
+    else if (c === "not_configured") setNotice(T.pair.noHost);
     else setNotice(message || T.failed);
-  };
+  }, [reset]);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true); setNotice("");
@@ -264,8 +325,31 @@ function Pair() {
     } finally { setBusy(false); }
   };
 
+  // Through the sync server the engine does the sending; this only asks it to move on and shows what it reports.
+  useEffect(() => {
+    if (!relayed || !session || (step !== "invite" && step !== "waiting")) return undefined;
+    let live = true;
+    const tick = () => {
+      void guard(async () => {
+        try {
+          const r = await sync.pairPoll(session);
+          if (!live) return;
+          if (r.step === "code" && r.code) { setCode(r.code); setNotice(""); setStep("code"); }
+          else if (r.step === "done") { setNotice(""); setStep("done"); }
+        } catch (e) {
+          if (isLocked(e)) throw e;
+          if (live) failure(e instanceof Error ? e.message : String(e), e);
+        }
+      }, (m) => setNotice(m));
+    };
+    tick();
+    const timer = window.setInterval(tick, PAIR_POLL_MS);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [relayed, session, step, guard, failure]);
+
   const next = (to: PairStep) => { setInput(""); setStep(to); };
 
+  const invite = () => void run(async () => { const r = await sync.pairInvite(); setSession(r.session); setRelayed(true); setOut(r.invitation); setCopied(false); next("invite"); });
   const begin = () => {
     const request = parseMessage(input);
     if (!request) { setNotice(T.pair.notJson); return; }
@@ -276,8 +360,16 @@ function Pair() {
     if (!message) { setNotice(T.pair.notJson); return; }
     void run(async () => { const r = await sync.pairReveal(session, message); setCode(r.code); next("code"); });
   };
-  const check = () => void run(async () => { const r = await sync.pairCode(session, typed); setOut(wire(r.draft)); setTyped(""); setCopied(false); next("draft"); });
-  const finish = () => void run(async () => { await sync.pairFinish(session, input.trim()); setOut(""); next("done"); });
+  const check = () => void run(async () => {
+    const r = await sync.pairCode(session, typed);
+    setTyped(""); setCopied(false);
+    if (relayed) { next("waiting"); } else { setOut(wire(r.draft)); next("draft"); }
+  });
+  const finish = () => void run(async () => {
+    const r = await sync.pairFinish(session, input.trim());
+    setCopied(false);
+    if (r.bundle) { setOut(wire(r.bundle)); next("bundle"); } else { setOut(""); next("done"); }
+  });
   const copy = () => void guard(async () => { await copyText(out); setCopied(true); });
 
   return (
@@ -289,9 +381,33 @@ function Pair() {
 
         {step === "request" ? (
           <FormStack>
+            <div className="flex flex-col gap-2">
+              <div><Button variant="primary" data-testid="pair-invite" disabled={busy} onClick={invite}>{T.pair.viaServer}</Button></div>
+              <p className="rp-muted m-0 text-sm">{T.pair.serverNote}</p>
+            </div>
+            <p className="m-0">{T.pair.byHand}</p>
             <p className="m-0">{T.pair.stepRequest}</p>
             <Field label={T.pair.request}>{(f) => (<Textarea {...f} data-testid="pair-request" className="rp-mono" rows={3} spellCheck={false} value={input} onChange={(e) => setInput(e.target.value)} />)}</Field>
-            <div><Button variant="primary" data-testid="pair-begin" disabled={busy || input.trim() === ""} onClick={begin}>{T.pair.begin}</Button></div>
+            <div><Button variant="secondary" data-testid="pair-begin" disabled={busy || input.trim() === ""} onClick={begin}>{T.pair.begin}</Button></div>
+          </FormStack>
+        ) : null}
+
+        {step === "invite" ? (
+          <FormStack>
+            <p className="m-0">{T.pair.stepInvite}</p>
+            <Field label={T.pair.invitation}>{(f) => (<Textarea {...f} data-testid="pair-invitation" className="rp-mono" rows={3} readOnly spellCheck={false} value={out} />)}</Field>
+            <p className="rp-muted m-0 text-sm" role="status" aria-live="polite">{T.pair.waitingRequest}</p>
+            <div className="flex gap-2">
+              <Button variant="secondary" data-testid="pair-copy" onClick={copy}>{copied ? T.pair.copied : T.pair.copy}</Button>
+              <Button variant="secondary" data-testid="pair-cancel" onClick={reset}>{T.pair.cancel}</Button>
+            </div>
+          </FormStack>
+        ) : null}
+
+        {step === "waiting" ? (
+          <FormStack>
+            <p className="m-0" role="status" aria-live="polite" data-testid="pair-waiting">{T.pair.waitingSignature}</p>
+            <div><Button variant="secondary" data-testid="pair-cancel" onClick={reset}>{T.pair.cancel}</Button></div>
           </FormStack>
         ) : null}
 
@@ -339,6 +455,17 @@ function Pair() {
             <div className="flex gap-2">
               <Button variant="secondary" data-testid="pair-cancel" onClick={reset}>{T.pair.cancel}</Button>
               <Button variant="primary" data-testid="pair-finish" disabled={busy || input.trim() === ""} onClick={finish}>{T.pair.finish}</Button>
+            </div>
+          </FormStack>
+        ) : null}
+
+        {step === "bundle" ? (
+          <FormStack>
+            <p className="m-0">{T.pair.stepBundle}</p>
+            <Field label={T.pair.bundle}>{(f) => (<Textarea {...f} data-testid="pair-bundle" className="rp-mono" rows={4} readOnly spellCheck={false} value={out} />)}</Field>
+            <div className="flex gap-2">
+              <Button variant="secondary" data-testid="pair-copy" onClick={copy}>{copied ? T.pair.copied : T.pair.copy}</Button>
+              <Button variant="primary" data-testid="pair-bundle-done" onClick={() => { setOut(""); next("done"); }}>{T.pair.begin}</Button>
             </div>
           </FormStack>
         ) : null}
