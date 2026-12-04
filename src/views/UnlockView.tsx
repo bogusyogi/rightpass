@@ -25,7 +25,7 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
           <div><div className="rp-muted text-xs">{T.kitAccount}</div><div className="rp-mono">{kit.account}</div></div>
           <div><div className="rp-muted text-xs">{T.secretKey}</div><div className="rp-mono break-all" data-testid="secret-key">{kit.secret_key}</div></div>
         </div>
-        <div><Button variant="primary" onClick={() => { setKit(undefined); onUnlocked(); }}>{T.kitDone}</Button></div>
+        <div><Button variant="primary" data-testid="kit-done" onClick={() => { setKit(undefined); onUnlocked(); }}>{T.kitDone}</Button></div>
       </div>
     );
   }
@@ -55,16 +55,16 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
       <h1 className="m-0 text-xl font-semibold">{creating ? T.createTitle : T.unlockTitle}</h1>
       <p className="rp-muted m-0">{creating ? T.createBody : T.unlockBody}</p>
       <FormStack>
-        <Field label={T.password}>{(f) => (<Input {...f} type="password" autoFocus autoComplete={creating ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />)}</Field>
+        <Field label={T.password}>{(f) => (<Input {...f} data-testid="unlock-password" type="password" autoFocus autoComplete={creating ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />)}</Field>
         {creating ? (
-          <Field label={T.confirm}>{(f) => (<Input {...f} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />)}</Field>
+          <Field label={T.confirm}>{(f) => (<Input {...f} data-testid="unlock-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />)}</Field>
         ) : null}
         {needKey ? (
-          <Field label={T.secretKey} note={T.secretKeyNote}>{(f) => (<Input {...f} className="rp-mono" autoComplete="off" spellCheck={false} value={secretKey} onChange={(e) => setSecretKey(e.target.value)} />)}</Field>
+          <Field label={T.secretKey} note={T.secretKeyNote}>{(f) => (<Input {...f} data-testid="unlock-secret-key" className="rp-mono" autoComplete="off" spellCheck={false} value={secretKey} onChange={(e) => setSecretKey(e.target.value)} />)}</Field>
         ) : null}
       </FormStack>
-      {error ? <Notice tone="bad">{error}</Notice> : null}
-      <div><Button variant="primary" type="submit" disabled={busy || password.length === 0}>{creating ? T.create : T.unlock}</Button></div>
+      {error ? <Notice tone="bad" data-testid="unlock-error">{error}</Notice> : null}
+      <div><Button variant="primary" type="submit" data-testid="unlock-submit" disabled={busy || password.length === 0}>{creating ? T.create : T.unlock}</Button></div>
       <p className="rp-faint m-0 text-xs">{T.review}</p>
     </form>
   );

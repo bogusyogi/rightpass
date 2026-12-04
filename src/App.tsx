@@ -4,22 +4,23 @@ import { AppShell, Button, StatusRow } from "@rightkit/react-shell/react";
 import type { PersistedOnboardingState } from "@rightkit/onboarding";
 import { SettingsPanel, standardSections } from "@rightkit/settings-ui";
 import "@rightkit/settings-ui/settings.css";
-import { invoke } from "./lib/host";
+import { clearIfOurs } from "./lib/clipboard";
+import { engineDoctor } from "./lib/engine";
 import { legalDocuments } from "./lib/legal";
 import { detectPlatform } from "./lib/platform";
 import { license, licensingEnabled, settings } from "./lib/services";
+import { errorText } from "./lib/session";
 import { shell, shellBridge } from "./lib/shell";
 import Setup, { setupComplete } from "./Setup";
 import { COPY } from "./copy";
-import { PENDING, PRINCIPALS, RECEIPTS } from "./fixtures/synthetic";
-import { ITEM_KINDS, vault, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
-import UnlockView from "./views/UnlockView";
-import AgentsView, { type AgentsSection } from "./views/AgentsView";
-import VaultView from "./views/VaultView";
+import { PENDING } from "./fixtures/synthetic";
+import { ITEM_KINDS, isLocked, vault, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
+import Workspace from "./views/Workspace";
 import { version } from "../package.json";
 
 const N = COPY.nav;
-const AGENT_SECTIONS: readonly AgentsSection[] = ["approvals", "principals", "activity"];
+/** How often the window asks the engine whether it is still unlocked (an OS lock or an idle lock happens outside this window). */
+const STATUS_POLL_MS = 10_000;
 const count = (n: number) => (n > 0 ? String(n) : undefined);
 
 // Composition: which destinations exist and their order. The shell draws the fused sidebar, titlebar and active row.
@@ -59,10 +60,23 @@ export default function App() {
   const [collections, setCollections] = useState<readonly Collection[]>([]);
   const [items, setItems] = useState<readonly ItemSummary[]>([]);
   const [vaultError, setVaultError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [quickOpen, setQuickOpen] = useState(false);
   const platform = detectPlatform();
   const inApp = phase.kind === "app";
+  const unlocked = status?.unlocked === true;
 
-  // The vault's state is the engine's: read it on entry and after every change. Locking clears what this window holds.
+  // Locked: this window holds no items, and a secret this window copied is taken off the clipboard (if still there).
+  const drop = useCallback(() => {
+    setCollections([]); setItems([]); setQuickOpen(false);
+    void clearIfOurs();
+  }, []);
+  const markLocked = useCallback(() => {
+    setStatus((s) => (s ? { ...s, unlocked: false } : s));
+    drop();
+  }, [drop]);
+
+  // The vault's state is the engine's: read it on entry and after every change.
   const refresh = useCallback(async () => {
     try {
       const next = await vault.status();
@@ -71,14 +85,24 @@ export default function App() {
         const [c, i] = await Promise.all([vault.collections(), vault.list()]);
         setCollections(c); setItems(i);
       } else {
-        setCollections([]); setItems([]);
+        drop();
       }
       setVaultError("");
     } catch (e) {
-      setVaultError(e instanceof Error ? e.message : String(e));
+      if (isLocked(e)) { markLocked(); setVaultError(""); }
+      else setVaultError(errorText(e));
     }
-  }, []);
+  }, [drop, markLocked]);
   useEffect(() => { if (inApp) void refresh(); }, [inApp, refresh]);
+
+  // Notice a lock that happened elsewhere (sleep, idle, another process): status only, never the item list.
+  useEffect(() => {
+    if (!inApp || !unlocked) return;
+    const timer = window.setInterval(() => {
+      void vault.status().then((s) => { if (!s.unlocked) { setStatus(s); drop(); } }, (e) => { if (isLocked(e)) markLocked(); });
+    }, STATUS_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [inApp, unlocked, drop, markLocked]);
 
   useEffect(() => {
     let live = true;
@@ -88,7 +112,7 @@ export default function App() {
         const state = (await settings.load()).values["onboarding.state"] as PersistedOnboardingState | undefined;
         if (live) setPhase({ kind: setupComplete(state, licensing) ? "app" : "setup", licensing });
       } catch (e) {
-        if (live) setPhase({ kind: "error", message: e instanceof Error ? e.message : String(e) });
+        if (live) setPhase({ kind: "error", message: errorText(e) });
       }
     })();
     return () => { live = false; };
@@ -99,10 +123,13 @@ export default function App() {
   if (phase.kind === "setup") return <Setup licensing={phase.licensing} onDone={() => setPhase({ kind: "app", licensing: phase.licensing })} />;
 
   const openExternal = (url: string) => shell?.openExternal(url);
-  const agentsSection = AGENT_SECTIONS.find((x) => x === active);
   const nav = navFor(collections, items);
-  const unlocked = status?.unlocked === true;
-  const lock = async () => { await vault.lock().catch(() => undefined); await refresh(); };
+  // Lock: the engine drops its keys first. If it refuses, say so and keep showing the truth (still unlocked).
+  const lock = async () => {
+    setNotice("");
+    try { await vault.lock(); } catch (e) { if (!isLocked(e)) setNotice(errorText(e)); }
+    await refresh();
+  };
   return (
     <AppShell
       title={active === "settings" ? "Settings" : titleFor(nav, active)}
@@ -116,6 +143,7 @@ export default function App() {
       titlebarEnd={
         <div className="flex items-center gap-2">
           <span className="rp-tag" data-tone={unlocked ? "ok" : "idle"} data-testid="vault-state">{unlocked ? COPY.titlebar.unlocked : COPY.titlebar.locked}</span>
+          <Button variant="ghost" size="sm" data-testid="quick-access" title={COPY.titlebar.quickAccessHint} disabled={!unlocked} onClick={() => setQuickOpen(true)}>{COPY.titlebar.quickAccess}</Button>
           <Button variant="secondary" size="sm" data-testid="lock" disabled={!unlocked} onClick={() => void lock()}>{COPY.titlebar.lock}</Button>
         </div>
       }
@@ -131,7 +159,7 @@ export default function App() {
               data-testid="run-doctor"
               className="cursor-pointer border-0 bg-transparent p-0 underline"
               style={{ color: "inherit" }}
-              onClick={async () => setDoctor(JSON.stringify(await invoke("engine_call", { cmd: "doctor", input: {} })))}
+              onClick={async () => setDoctor(await engineDoctor())}
             >
               {COPY.status.check}
             </button>
@@ -142,24 +170,30 @@ export default function App() {
       bridge={shellBridge}
       platform={platform}
     >
-      {active === "settings" ? (
-        <SettingsPanel
-          backend={settings}
-          sections={standardSections({
-            appearance: false,
-            about: { appName: COPY.app, version, platform, openExternal },
-            license: phase.licensing ? { client: license, openExternal } : false,
-            legal: { documents: legalDocuments, openExternal },
-          })}
-        />
-      ) : agentsSection ? (
-        <AgentsView section={agentsSection} pending={PENDING} principals={PRINCIPALS} receipts={RECEIPTS} />
-      ) : (
-        vaultError ? <p className="p-4" role="alert" data-testid="vault-error">{vaultError}</p>
-        : !status ? <p className="p-4">Loading…</p>
-        : !unlocked ? <UnlockView status={status} onUnlocked={() => void refresh()} />
-        : <VaultView key={active} items={itemsFor(items, active)} collections={collections} onChanged={() => void refresh()} />
-      )}
+      <Workspace
+        active={active}
+        status={status}
+        collections={collections}
+        items={itemsFor(items, active)}
+        allItems={items}
+        vaultError={vaultError}
+        notice={notice}
+        quickOpen={quickOpen}
+        onQuickOpen={setQuickOpen}
+        onRefresh={() => void refresh()}
+        onLocked={() => { markLocked(); void refresh(); }}
+        settings={
+          <SettingsPanel
+            backend={settings}
+            sections={standardSections({
+              appearance: false,
+              about: { appName: COPY.app, version, platform, openExternal },
+              license: phase.licensing ? { client: license, openExternal } : false,
+              legal: { documents: legalDocuments, openExternal },
+            })}
+          />
+        }
+      />
     </AppShell>
   );
 }

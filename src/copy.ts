@@ -6,7 +6,11 @@ export const COPY = {
     types: "Types", login: "Logins", passkey: "Passkeys", api_credential: "API credentials", ssh_key: "SSH keys", card: "Cards", note: "Secure notes", identity: "Identities",
     agents: "Agents", approvals: "Approvals", principals: "Agents and grants", activity: "Activity",
   },
-  titlebar: { unlocked: "Unlocked", locked: "Locked", quickAccess: "Quick Access", lock: "Lock" },
+  titlebar: { unlocked: "Unlocked", locked: "Locked", quickAccess: "Quick Access", quickAccessHint: "Quick Access (Ctrl or Cmd + Shift + K)", lock: "Lock" },
+  quick: {
+    title: "Quick Access", placeholder: "Search to copy a password or user name", empty: "No matching items.", results: "Items",
+    copyPassword: "Copy password", copyUsername: "Copy user name", copied: "Copied. The clipboard clears in 30 seconds if unchanged.", copiedPlain: "Copied.",
+  },
   unlock: {
     createTitle: "Create your vault", createBody: "Choose a master password. It never leaves this device and cannot be recovered, so pick one you will remember.",
     unlockTitle: "Unlock RightPass", unlockBody: "Enter your master password.",
@@ -27,6 +31,18 @@ export const COPY = {
     updated: "Updated", vault: "Vault", copy: "Copy", copied: "Copied", reveal: "Reveal", hide: "Hide", edit: "Edit", newItem: "New item",
     title: "Title", kind: "Type", website: "Website", websiteNote: "Full address starting with https://. The item fills on this exact origin only.",
     generate: "Generate", save: "Save", cancel: "Cancel", remove: "Delete", secret: "Secret", noOrigin: "No website",
+    revealIn: "Hides in", seconds: "s", copySecretNote: "Copied. The clipboard clears in 30 seconds if unchanged.",
+    otherFields: "Details", noResults: "No items match", noResultsBody: "Search covers titles, user names and websites only.",
+    newVault: "New vault", vaultName: "Vault name", create: "Create", generator: "Generator",
+    originsLabel: "Websites", originsNote: "One full address per line, starting with https://. The item fills on these exact origins only.",
+    fieldName: "Field name", fieldValue: "Value", addField: "Add field", removeField: "Remove field", fieldsLabel: "Details",
+    secretsLabel: "Secrets", unchanged: "Unchanged", removeSecret: "Remove this secret", replaceNote: "Leave empty to keep the stored value.",
+    deleteTitle: "Delete this item?", deleteBody: "It is removed from this vault. This cannot be undone.", lockedNote: "The vault locked. Unlock it to continue.",
+  },
+  generator: {
+    title: "Password generator", length: "Length", lower: "Lowercase", upper: "Uppercase", digits: "Digits", symbols: "Symbols",
+    regenerate: "Generate again", use: "Use this password", close: "Close", show: "Show", hide: "Hide", copy: "Copy",
+    note: "Generated in the vault engine. Hidden by default and cleared when this window closes.",
   },
   agents: {
     pendingTitle: "Waiting for you", none: "No requests are waiting", noneBody: "When an agent asks to use a credential, the request appears here.",
