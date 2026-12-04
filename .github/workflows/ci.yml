@@ -5,6 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 # concurrency.mainPushes queue, recorded exception to one CI run per repo: the rendered supersede job trips the actionlint script-size limit of the Class A check; every default-branch commit keeps its own gate result until that render is fixed in RightKit
@@ -271,7 +272,7 @@ jobs:
     # macOS dev app: builds devArtifact.buildScript and stages it. Runs beside the
     # QA gate job, not after it, and never reaches a secret.
     needs: [private-repo-guard, check]
-    if: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+    if: ${{ (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch || github.event_name == 'workflow_dispatch') }}
     runs-on: macos-15
     permissions:
       contents: read
@@ -308,19 +309,19 @@ jobs:
           test -d "$DEV_APP_PATH"
           mkdir -p "$RUNNER_TEMP/dev-unsigned"
           ditto -c -k --keepParent "$DEV_APP_PATH" "$RUNNER_TEMP/dev-unsigned/app.zip"
-      - name: Upload unsigned dev app for signing (macOS)
+      - name: Upload unsigned dev app (macOS)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: dev-unsigned-mac-${{ github.sha }}
+          name: dev-mac-unsigned-${{ github.sha }}
           path: ${{ runner.temp }}/dev-unsigned/app.zip
-          retention-days: 1
+          retention-days: 14
           if-no-files-found: error
 
   dev-artifact-windows:
     # Windows dev app: builds devArtifact.buildScript and stages it. Runs beside the
     # QA gate job, not after it, and never reaches a secret.
     needs: [private-repo-guard, check]
-    if: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+    if: ${{ (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch || github.event_name == 'workflow_dispatch') }}
     runs-on: windows-2025
     permissions:
       contents: read
@@ -355,81 +356,3 @@ jobs:
           path: target/release/rightpass*.exe
           retention-days: 14
           if-no-files-found: error
-
-  dev-mac-sign:
-    # Push to the default branch only. The release environment's protection
-    # rules (required reviewers, branch policy) apply to this job.
-    needs: [ci, dev-artifact-mac]
-    if: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
-    environment: release
-    runs-on: macos-15
-    permissions:
-      contents: read
-    steps:
-      - name: Download unsigned dev app
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: dev-unsigned-mac-${{ github.sha }}
-          path: ${{ runner.temp }}/dev-unsigned
-      - name: Install Apple signing identity in temporary keychain
-        shell: bash
-        env:
-          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_KEYCHAIN_PASSWORD: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
-          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
-        run: |
-          set -euo pipefail
-          certificate_path="$RUNNER_TEMP/apple-signing.p12"
-          keychain_path="$RUNNER_TEMP/apple-signing.keychain-db"
-          printf '%s' "$APPLE_CERTIFICATE_BASE64" | base64 --decode > "$certificate_path"
-          printf '%s' "$APPLE_API_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
-          security create-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$keychain_path"
-          security set-keychain-settings -lut 21600 "$keychain_path"
-          security unlock-keychain -p "$APPLE_KEYCHAIN_PASSWORD" "$keychain_path"
-          security import "$certificate_path" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain_path"
-          security set-key-partition-list -S apple-tool:,apple: -k "$APPLE_KEYCHAIN_PASSWORD" "$keychain_path"
-          security list-keychain -d user -s "$keychain_path"
-      - name: Developer ID sign dev app
-        shell: bash
-        env:
-          APPLE_DEVELOPER_ID: ${{ vars.APPLE_DEVELOPER_ID }}
-        run: |
-          set -euo pipefail
-          work="$RUNNER_TEMP/dev-sign"
-          rm -rf "$work" && mkdir -p "$work"
-          ditto -x -k "$RUNNER_TEMP/dev-unsigned/app.zip" "$work"
-          app="$(find "$work" -maxdepth 1 -name '*.app' -print -quit)"
-          test -n "$app"
-          codesign --force --deep --strict --options runtime --timestamp --sign "$APPLE_DEVELOPER_ID" "$app"
-          codesign --verify --deep --strict "$app"
-          mkdir -p "$RUNNER_TEMP/dev-signed"
-          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/dev-signed/$(basename "$app").zip"
-      - name: Notarize and staple dev app
-        shell: bash
-        env:
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: |
-          set -euo pipefail
-          app="$(find "$RUNNER_TEMP/dev-sign" -maxdepth 1 -name '*.app' -print -quit)"
-          test -n "$app"
-          zip="$RUNNER_TEMP/dev-signed/$(basename "$app").zip"
-          xcrun notarytool submit "$zip" --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
-          xcrun stapler staple "$app"
-          xcrun stapler validate "$app"
-          rm -f "$zip"
-          ditto -c -k --keepParent "$app" "$zip"
-      - name: Upload signed and notarized dev app
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: dev-mac-${{ github.sha }}
-          path: ${{ runner.temp }}/dev-signed/*.zip
-          retention-days: 14
-          if-no-files-found: error
-      - name: Remove Apple signing material
-        if: ${{ always() }}
-        shell: bash
-        run: |
-          security delete-keychain "$RUNNER_TEMP/apple-signing.keychain-db" 2>/dev/null || true
-          rm -f "$RUNNER_TEMP/apple-signing.p12" "$RUNNER_TEMP/AuthKey.p8"
