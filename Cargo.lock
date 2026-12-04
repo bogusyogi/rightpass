@@ -3500,11 +3500,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5273deb4acb15f1f7a613ae1c7e84ea07a6dfc76404608014672cc3b33632380"
 dependencies = [
  "libc",
+ "rightkit-agent-tools",
+ "rightkit-automation",
+ "rightkit-daemon",
+ "rightkit-fs",
+ "rightkit-roots",
  "ring",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tauri",
+ "webview2-com",
  "windows 0.61.3",
+ "windows 0.62.2",
  "windows-registry",
 ]
 
@@ -3737,32 +3745,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rightkit-qa"
-version = "0.10.22"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9eaeb2b7c1ed4b6a1805db0437b1c32ccf1f8eff8515f1474a85f554719f5b4c"
-dependencies = [
- "getrandom 0.4.3",
- "png",
- "rightkit-automation",
- "rightkit-child-process",
- "rightkit-control",
- "rightkit-credentials",
- "rightkit-daemon",
- "rightkit-fs",
- "rightkit-roots",
- "rightkit-sidecar",
- "serde",
- "serde_json",
- "tauri",
- "toml 1.1.8+spec-1.1.0",
- "webview2-com",
- "windows 0.61.3",
- "windows 0.62.2",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "rightkit-roots"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3837,6 +3819,7 @@ version = "0.1.0"
 dependencies = [
  "rightkit-app-settings",
  "rightkit-child-process",
+ "rightkit-control",
  "rightkit-crash",
  "rightkit-credentials",
  "rightkit-daemon",
@@ -3846,7 +3829,6 @@ dependencies = [
  "rightkit-job-queue",
  "rightkit-license",
  "rightkit-logs",
- "rightkit-qa",
  "rightkit-tauri-shell",
  "rightpass-env",
  "rightpass-protocol",
