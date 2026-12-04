@@ -8,12 +8,13 @@
 //! usage (an unknown command included), 3 no result known. Domain work is job kinds (`job.submit`); `echo` is
 //! also a synchronous command.
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
 
 mod agents;
 mod owner;
 mod ssh;
+mod sync;
 
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_credentials::{Config, Namespace, Store};
@@ -35,6 +36,10 @@ const USAGE: &str = "usage: rightpass-engine [--stdio] | contract [--json] | doc
 /// The OS credential store namespace and account that hold this device's vault Secret Key.
 const VAULT_KEY_SERVICE: &str = "com.orthiclabs.rightpass.vault";
 const VAULT_KEY_ACCOUNT: &str = "secret-key";
+
+/// The vault file under the app data root. Client sync keeps its state file beside it (`sync`).
+const VAULT_DIR: &str = "vault";
+const VAULT_FILE: &str = "vault.rkpv";
 
 /// Exit code when the vault could not be locked and the process ends to drop its keys.
 const LOCK_FAILED_EXIT: i32 = 1;
@@ -106,18 +111,20 @@ impl CommandSet for DomainCommands {
     }
 }
 
+/// The vault file under the app data root.
+fn vault_file(data: &Path) -> PathBuf {
+    data.join(VAULT_DIR).join(VAULT_FILE)
+}
+
 /// The vault command set over the vault file under the app data root, its device Secret Key in the OS credential store.
 fn vault_commands(data: &Path, hook: Arc<dyn AgentHook>) -> Result<VaultCommands, String> {
     let namespace = Namespace::new(VAULT_KEY_SERVICE).map_err(|e| e.to_string())?;
     let keys = OsKeyStore::new(Store::open(Config::new(namespace)), VAULT_KEY_ACCOUNT);
-    let vault_dir = data.join("vault");
-    rightpass_protocol::ensure_private_dir(&vault_dir)?;
-    Ok(VaultCommands::new(
-        vault_dir.join("vault.rkpv"),
-        KdfParams::recommended(),
-        Box::new(keys),
+    rightpass_protocol::ensure_private_dir(&data.join(VAULT_DIR))?;
+    Ok(
+        VaultCommands::new(vault_file(data), KdfParams::recommended(), Box::new(keys))
+            .with_agent(hook),
     )
-    .with_agent(hook))
 }
 
 /// Hosts the vault as the per-user local service on this user's suite. Every caller must carry the RightPass signing
@@ -257,10 +264,14 @@ fn main() {
             .unwrap_or_else(|e| exit_with("ssh_start", &e, 1));
         let ssh = ssh::SshHost::start(agent.ssh_directory(), ssh_root)
             .unwrap_or_else(|e| exit_with("ssh_start", &e, 1));
-        let broker = start_broker(&data, agent.hook(Some(ssh.wake())))
+        // Client sync (W3-03) sits between the vault and the agent hook: it sees the vault handle and every lock, and
+        // wraps the window's command set below with the window-only `vault.sync.*` methods.
+        let sync = sync::SyncHost::new(&vault_file(&data), &data)
+            .unwrap_or_else(|e| exit_with("sync_start", &e, 1));
+        let broker = start_broker(&data, sync.hook(agent.hook(Some(ssh.wake()))))
             .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
         watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
-        let dispatcher = dispatcher(&data, Some(broker.command_set()))
+        let dispatcher = dispatcher(&data, Some(sync.commands(broker.command_set())))
             .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
         let served = serve(
             Arc::new(dispatcher),

@@ -14,6 +14,7 @@ import { shell, shellBridge } from "./lib/shell";
 import Setup, { setupComplete } from "./Setup";
 import { COPY } from "./copy";
 import { agents } from "./lib/agents";
+import { sync, type SyncStatus } from "./lib/sync";
 import { ITEM_KINDS, isLocked, vault, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
 import Workspace from "./views/Workspace";
 import { version } from "../package.json";
@@ -24,7 +25,7 @@ const STATUS_POLL_MS = 10_000;
 const count = (n: number) => (n > 0 ? String(n) : undefined);
 
 // Composition: which destinations exist and their order. The shell draws the fused sidebar, titlebar and active row.
-function navFor(collections: readonly Collection[], items: readonly ItemSummary[], pending: number): readonly NavGroup[] {
+function navFor(collections: readonly Collection[], items: readonly ItemSummary[], pending: number, conflicts: number): readonly NavGroup[] {
   return [
     { title: N.vaults, items: [
       { id: "all", label: N.all, badge: count(items.length) },
@@ -36,7 +37,18 @@ function navFor(collections: readonly Collection[], items: readonly ItemSummary[
       { id: "principals", label: N.principals },
       { id: "activity", label: N.activity },
     ] },
+    { title: N.sync, items: [
+      { id: "sync", label: N.syncStatus, badge: count(conflicts) },
+      { id: "devices", label: N.devices },
+    ] },
   ];
+}
+
+/** Footer tone: a finding about the server or this device is bad; an up-to-date sync is ok; anything else is idle. */
+function syncTone(status: SyncStatus | undefined): "ok" | "bad" | "idle" {
+  if (!status || status.state === "off") return "idle";
+  if (status.state === "halted" || status.state === "error") return "bad";
+  return status.state === "idle" ? "ok" : "idle";
 }
 
 function titleFor(nav: readonly NavGroup[], id: string): string {
@@ -63,6 +75,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [quickOpen, setQuickOpen] = useState(false);
   const [pending, setPending] = useState(0);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | undefined>();
   const platform = detectPlatform();
   const inApp = phase.kind === "app";
   const unlocked = status?.unlocked === true;
@@ -114,6 +127,15 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [inApp, unlocked]);
 
+  // The footer's sync row: the engine's own status (a read, never a sync pass).
+  useEffect(() => {
+    if (!inApp || !unlocked) { setSyncStatus(undefined); return; }
+    const read = () => { if (document.visibilityState === "visible") void sync.status().then(setSyncStatus, () => undefined); };
+    read();
+    const timer = window.setInterval(read, 10_000);
+    return () => window.clearInterval(timer);
+  }, [inApp, unlocked]);
+
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -133,7 +155,7 @@ export default function App() {
   if (phase.kind === "setup") return <Setup licensing={phase.licensing} onDone={() => setPhase({ kind: "app", licensing: phase.licensing })} />;
 
   const openExternal = (url: string) => shell?.openExternal(url);
-  const nav = navFor(collections, items, pending);
+  const nav = navFor(collections, items, pending, syncStatus?.conflicts ?? 0);
   // Lock: the engine drops its keys first. If it refuses, say so and keep showing the truth (still unlocked).
   const lock = async () => {
     setNotice("");
@@ -160,7 +182,7 @@ export default function App() {
       statusFooter={
         <>
           <StatusRow tone={doctor ? "ok" : "idle"} label={COPY.status.engine} value={doctor ? COPY.status.engineRunning : COPY.status.engineValue} />
-          <StatusRow tone="idle" label={COPY.status.sync} value={COPY.status.syncValue} />
+          <StatusRow tone={syncTone(syncStatus)} label={COPY.status.sync} value={syncStatus && syncStatus.state !== "off" ? (COPY.sync.states as Record<string, string>)[syncStatus.state] ?? syncStatus.state : COPY.status.syncValue} />
           <StatusRow tone={pending > 0 ? "ok" : "idle"} label={COPY.status.agents} value={pending > 0 ? COPY.status.agentsWaiting(pending) : COPY.status.agentsValue} />
           <div className="rp-faint flex items-center justify-between px-2 text-xs">
             <span data-testid="platform">{platform}</span>

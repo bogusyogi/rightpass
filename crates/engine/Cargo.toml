@@ -26,7 +26,14 @@ rightkit-sidecar = "=0.3.4"
 # The vault: key hierarchy, encrypted vault file and the `vault.*` command set, with the device Secret Key kept in
 # the OS credential store (rightkit-credentials).
 # 0.2.0 adds `broker`: the engine process hosts the vault as the per-user local service (the one holder of keys).
-rightkit-password-vault = { version = "=0.2.0", features = ["engine", "os-keystore", "broker", "protected-unlock"] }
+# 0.2.1 adds the sync API (key epochs, revision graph with conflicts, tombstones, revision export and import) and
+# `vault.conflicts` / `vault.resolve`.
+rightkit-password-vault = { version = "=0.2.1", features = ["engine", "os-keystore", "broker", "protected-unlock"] }
+# Client sync (W3-03): the signed roster, the offline queue, checkpoints and the sync worker's HTTP transport. Not
+# published until the integration owner has released it; the pin resolves only after that, as with the agent crates below.
+rightkit-vault-sync = "=0.1.0"
+# Owner-only writes: the sync state file is written through rightkit_fs (the same owner `rightpass-protocol` uses).
+rightkit-fs = { version = "=0.5.3", features = ["fs"] }
 # The broker's transport and caller-identity types (Suite, PeerPolicy, SigningIdentity) come from rightkit-daemon.
 rightkit-daemon = "=0.9.5"
 # Session lock, suspend and sleep events: the one owner of the device's power and session state. Locks the vault.
