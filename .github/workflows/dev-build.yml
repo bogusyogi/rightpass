@@ -2,6 +2,7 @@
 # Template: workflows.custom | Template version: 1.8.0
 name: rightpass-dev-build
 on:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
