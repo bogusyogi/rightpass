@@ -9,7 +9,9 @@
 //! also a synchronous command.
 use std::io::{self, Write};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
+
+mod owner;
 
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_credentials::{Config, Namespace, Store};
@@ -17,45 +19,26 @@ use rightkit_job_queue::{
     run_cli, serve, CommandSet, Dispatcher, Job, JobCommands, JobControl, JobHandler, JobLocks,
     JobStore, Runner, Sink, CONTRACT_VERSION,
 };
+use rightkit_password_vault::broker::{Broker, BrokerConfig};
 use rightkit_password_vault::engine::{OsKeyStore, VaultCommands};
 use rightkit_password_vault::KdfParams;
+use rightkit_power::{Event, Power};
 use rightpass_protocol::{
-    app_data_root, JobError, JobResult, ENGINE_NAME, JOB_KIND_ECHO, METHOD_ECHO,
+    app_data_root, app_suite, JobError, JobResult, ENGINE_NAME, JOB_KIND_ECHO, METHOD_ECHO,
 };
 use serde_json::{json, Value};
 
-const USAGE: &str = "usage: rightpass-engine [--stdio] | contract [--json] | doctor | vault <status|lock|list|generate|...> [--input <json>] | echo --input <json> | job submit --input <json> [--wait] | --version";
+const USAGE: &str = "usage: rightpass-engine [--stdio] | contract [--json] | doctor | echo --input <json> | job submit --input <json> [--wait] | --version";
 
 /// The OS credential store namespace and account that hold this device's vault Secret Key.
 const VAULT_KEY_SERVICE: &str = "com.orthiclabs.rightpass.vault";
 const VAULT_KEY_ACCOUNT: &str = "secret-key";
 
+/// Exit code when the vault could not be locked and the process ends to drop its keys.
+const LOCK_FAILED_EXIT: i32 = 1;
+
 /// The tools this engine offers through its CLI, with the consequence class of each (SHAPE §4): name, summary, effect, approval.
 const TOOLS: &[(&str, &str, &str, &str)] = &[
-    (
-        "vault status",
-        "Whether a vault exists, is unlocked, and has its Secret Key on this device.",
-        "read",
-        "none",
-    ),
-    (
-        "vault lock",
-        "Lock the vault: drop every key held in memory.",
-        "write",
-        "none",
-    ),
-    (
-        "vault list",
-        "List item summaries of the unlocked vault. Never returns a secret.",
-        "read",
-        "none",
-    ),
-    (
-        "vault generate",
-        "Generate a random password.",
-        "read",
-        "none",
-    ),
     (
         "echo",
         "Return the input unchanged (a synchronous command).",
@@ -121,24 +104,90 @@ impl CommandSet for DomainCommands {
     }
 }
 
-/// The one dispatcher behind both surfaces. The durable job store lives under the app data root.
-fn dispatcher(data: &Path) -> Result<Dispatcher, String> {
+/// The vault command set over the vault file under the app data root, its device Secret Key in the OS credential store.
+fn vault_commands(data: &Path) -> Result<VaultCommands, String> {
+    let namespace = Namespace::new(VAULT_KEY_SERVICE).map_err(|e| e.to_string())?;
+    let keys = OsKeyStore::new(Store::open(Config::new(namespace)), VAULT_KEY_ACCOUNT);
+    let vault_dir = data.join("vault");
+    rightpass_protocol::ensure_private_dir(&vault_dir)?;
+    Ok(VaultCommands::new(
+        vault_dir.join("vault.rkpv"),
+        KdfParams::recommended(),
+        Box::new(keys),
+    ))
+}
+
+/// Hosts the vault as the per-user local service on this user's suite. Every caller must carry the RightPass signing
+/// identity (`owner::policy`). Without the idle lock the keys could outlive their use, so a broker whose idle lock
+/// could not start is a failed start, not a degraded one.
+fn start_broker(data: &Path) -> Result<Arc<Broker>, String> {
+    let suite = app_suite()?;
+    let config = BrokerConfig::new(
+        owner::SERVICE,
+        env!("CARGO_PKG_VERSION"),
+        owner::WINDOW_APP,
+        owner::CLI_APP,
+        owner::policy(),
+    );
+    let broker = Broker::start(&suite, vault_commands(data)?, config).map_err(|e| e.to_string())?;
+    if !broker.idle_lock_running() {
+        return Err("the vault's idle lock could not start".to_string());
+    }
+    Ok(Arc::new(broker))
+}
+
+/// Drops the keys now. A lock that cannot be done leaves the process holding keys it was told to drop, so the process
+/// ends instead (the supervisor restarts the engine on demand, locked).
+fn lock_or_exit(broker: &Broker) {
+    if broker.lock_now().is_err() {
+        eprintln!("rightpass-engine: the vault could not be locked; exiting to drop its keys");
+        std::process::exit(LOCK_FAILED_EXIT);
+    }
+}
+
+/// Locks the vault when the session locks, the machine suspends, or the user signs out. The events come from
+/// rightkit-power, the owner of the device's power and session state; this only decides what they mean here.
+/// Resume and unlock do nothing: the vault stays locked until the person unlocks it.
+fn watch_session(broker: Arc<Broker>) -> Result<(), String> {
+    let (wake, woken) = mpsc::channel::<()>();
+    let power = Power::spawn(move || {
+        let _sent = wake.send(()).is_ok();
+    });
+    // The reader runs this itself as the system goes to sleep, before any event is read: the keys are gone before
+    // the machine is (macOS does not wait for the event to be handled).
+    let on_sleep = Arc::clone(&broker);
+    power.on_suspending(move || lock_or_exit(&on_sleep));
+    std::thread::Builder::new()
+        .name("rightpass-session-lock".into())
+        .spawn(move || {
+            while woken.recv().is_ok() {
+                for event in power.events() {
+                    match event {
+                        Event::Locked => lock_or_exit(&broker),
+                        Event::Suspending(ack) | Event::EndingSession(ack) => {
+                            lock_or_exit(&broker);
+                            ack.done();
+                        }
+                        Event::Resumed | Event::Unlocked => {}
+                    }
+                }
+            }
+        })
+        .map(|_handle| ())
+        .map_err(|e| format!("session watcher: {e}"))
+}
+
+/// The one dispatcher behind both surfaces. The durable job store lives under the app data root. `vault` is the
+/// vault command set the broker shares with the window (stdio only). The one-shot CLI has none: a second process that opens
+/// the vault would be a second key holder, so vault access outside the window goes through `rp` and the broker.
+fn dispatcher(data: &Path, vault: Option<Arc<dyn CommandSet>>) -> Result<Dispatcher, String> {
     let dir = data.join("engine");
     let locks = dir.join("locks");
     std::fs::create_dir_all(&locks).map_err(|e| format!("create {}: {e}", locks.display()))?;
     let store = JobStore::open(dir.join("jobs.sqlite")).map_err(|e| e.to_string())?;
     let runner = Runner::new(Arc::new(store), JobLocks::new(&locks), Arc::new(DomainJobs));
-    let namespace = Namespace::new(VAULT_KEY_SERVICE).map_err(|e| e.to_string())?;
-    let keys = OsKeyStore::new(Store::open(Config::new(namespace)), VAULT_KEY_ACCOUNT);
-    let vault_dir = data.join("vault");
-    rightpass_protocol::ensure_private_dir(&vault_dir)?;
-    let vault = VaultCommands::new(
-        vault_dir.join("vault.rkpv"),
-        KdfParams::recommended(),
-        Box::new(keys),
-    );
     let root = data.display().to_string();
-    Ok(Dispatcher::new(ENGINE_NAME, env!("CARGO_PKG_VERSION"))
+    let dispatcher = Dispatcher::new(ENGINE_NAME, env!("CARGO_PKG_VERSION"))
         .with_doctor(Arc::new(move |dry_run: bool, methods: &[String]| {
             json!({
                 "ok": true,
@@ -151,8 +200,11 @@ fn dispatcher(data: &Path) -> Result<Dispatcher, String> {
             })
         }))
         .with(Arc::new(DomainCommands))
-        .with(Arc::new(vault))
-        .with(Arc::new(JobCommands::new(Arc::new(runner)))))
+        .with(Arc::new(JobCommands::new(Arc::new(runner))));
+    Ok(match vault {
+        Some(vault) => dispatcher.with(vault),
+        None => dispatcher,
+    })
 }
 
 fn exit_with(code: &str, message: &str, exit: i32) -> ! {
@@ -187,17 +239,27 @@ fn main() {
         ProcessKind::Engine,
         CrashConfig::new(ENGINE_NAME, env!("CARGO_PKG_VERSION"), data.join("crashes")),
     );
-    let dispatcher = dispatcher(&data).unwrap_or_else(|e| exit_with("engine_start", &e, 1));
 
     if args.is_empty() || args[0] == "--stdio" {
+        // The supervised engine is the one process that holds vault keys: the broker hosts the vault, the window's
+        // stdio calls go through the SAME vault (and its idle clock), and the OS session events lock it.
+        let broker = start_broker(&data).unwrap_or_else(|e| exit_with("broker_start", &e, 1));
+        watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
+        let dispatcher = dispatcher(&data, Some(broker.command_set()))
+            .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
         let served = serve(
             Arc::new(dispatcher),
             io::BufReader::new(io::stdin()),
             io::stdout(),
             false,
         );
-        std::process::exit(if served.is_ok() { 0 } else { 1 });
+        // Drop the keys before the process ends, whatever ended the serve loop.
+        let locked = broker.lock_now();
+        std::process::exit(if served.is_ok() && locked.is_ok() { 0 } else { 1 });
     }
+
+    // One-shot CLI: no vault. Only the supervised engine holds vault keys; `rp` reaches them through the broker.
+    let dispatcher = dispatcher(&data, None).unwrap_or_else(|e| exit_with("engine_start", &e, 1));
 
     let mut out: Vec<u8> = Vec::new();
     let code = run_cli(

@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use rightkit_roots::mode::{self, AppId, Mode};
+use rightkit_roots::Suite;
 
 pub use rightkit_job_queue::{JobError, JobResult};
 
@@ -31,6 +32,15 @@ pub fn app_data_root() -> Result<PathBuf, String> {
     let dir = roots.app_dir.join("data");
     rightkit_fs::ensure_private_dir(&dir).map_err(|e| e.to_string())?;
     Ok(dir)
+}
+
+/// The per-user suite this app's local services live under (the engine's vault broker). It comes from the same
+/// release decision as [`app_data_root`]: the real per-user suite from the account database, never from an
+/// environment variable, so a launcher that sets variables cannot move the broker's endpoint.
+pub fn app_suite() -> Result<Suite, String> {
+    mode::roots(&APP, init())
+        .map(|roots| roots.suite)
+        .map_err(|e| e.to_string())
 }
 
 /// Creates `dir` owner-only if it is missing (through `rightkit-fs`, the file owner).
