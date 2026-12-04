@@ -1,0 +1,67 @@
+# RightPass handoff: continue on the Dell
+
+Paste this into a Claude Code session on the Dell, run from a folder that holds (or will hold) both repos.
+
+## Where things are
+
+- **Repos:** `bogusyogi/rightpass` (the app) and `bogusyogi/rightkit` (all the logic). Work branch in both: `claude/trusting-pascal-d2wbu0`.
+- **RightPass PR:** bogusyogi/rightpass#2 → `master`, open. Head `17bbc29`.
+- **RightKit:** everything is merged to `main`. The branch matches main.
+- **Published packages:** `rightkit-password-vault 0.1.0` and `rightkit-credentials 0.5.12` (crates.io), `@rightkit/ci 0.3.12` (npm). RightPass pins them exactly. `@rightkit/release` is still 0.6.96.
+- **Builds that work:** the `rightpass-dev-build` workflow builds an unsigned Mac `.app` and Windows `.exe` on every PR push. The last green run was 47266970705. Run 47270421293 on `17bbc29` was still going at handoff.
+- **Vault data:** use only synthetic/test entries until the crypto review is done.
+
+## Step 1: publish @rightkit/release 0.6.97 (needs the Dell and the Mac)
+
+This is the main thing blocking the gate. The fixes in 0.6.97 are already on RightKit `main`. Follow `rightkit/docs/PUBLISHING-CREDENTIALS.md` → "The gate package":
+
+1. **Mac:** `rightkit-host-gate --to package --unit npm:@rightkit/release` (packs it with the signed `rightkit-swap`).
+2. **Dell:** `rustright-install trusted-gate --version 0.6.97 --from-run <qualify run>` stages the candidate, then run `packages/release/app-acceptance-run.mjs` (HeardRight, CodeRight, Pulse). That writes `app-verdict.json`.
+3. **Mac:** `right-release publish-local npm --package @rightkit/release --commit <sha> --archive <tgz>` with `RK_GATE_CONTRACT_RECEIPT` set to the acceptance result.
+
+Adrian approves the package, version and commit in chat.
+
+What 0.6.97 fixes for RightPass:
+- the Windows gate failing with "0 row dispatches" (pnpm launcher binding)
+- the Mac release check refusing `rightkit-password-vault` (missing from the ownership data in 0.6.96)
+- the gate reading `.rightgit.json` `defaultBranch` instead of assuming `origin/main`
+
+## Step 2: bump RightPass
+
+In `rightpass`:
+```bash
+# package.json: "@rightkit/release": "0.6.97"
+pnpm install
+pnpm exec right-git sync .
+pnpm exec right-release license-notices npm && pnpm exec legal-snapshot
+pnpm check            # Class A, must exit 0 before pushing
+```
+Commit with the body lines `Refs #1` and `Contract: docs/READINESS.md#next-steps` (rule G28), then push to `claude/trusting-pascal-d2wbu0`.
+
+Until 0.6.97 is out, the local `pnpm check` needs a temporary ref, because 0.6.96 hard-codes `origin/main`. Add it with `git update-ref refs/remotes/origin/main refs/remotes/origin/master` and delete it afterwards with `git update-ref -d refs/remotes/origin/main`. On Windows/Mac you don't need `NODE_USE_ENV_PROXY=1`. That was only for the cloud proxy.
+
+## Step 3: things only you can do
+
+1. **Rename the default branch** `master` → `main` on bogusyogi/rightpass (Settings → Branches). The cloud session was refused. `.rightgit.json` already says `main`, and PR #2 retargets automatically.
+2. **Add Apple signing:** create a `release` environment on bogusyogi/rightpass with `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_KEYCHAIN_PASSWORD`, `APPLE_API_KEY_BASE64`, `APPLE_API_KEY`, `APPLE_API_ISSUER` (the same ones the other Right apps use). Then set `.rightgit.json` → `devArtifact.mac` to `"notarize"` and run `right-git sync .`.
+3. **Mac release check, on the CI Mac:** it also wants `rightkit-credentials` enrolled and the `apple-dev-notary` profile. On your own Mac host these already exist, so a local `rightkit-gate --to compile` there should get past them.
+4. **Merge PR #2** once the `ci` gate jobs are green.
+
+## Step 4: product work still owed
+
+In rough order for "install and move over":
+1. **Import** from your current password manager (CSV/1PUX/Bitwarden JSON) into the vault.
+2. **Biometric unlock:** Windows Hello, Touch ID, Android. This belongs in RightKit (`rightkit-credentials` / app-lock) and RightPass consumes it.
+3. **Sync:** Cloudflare free-plan Worker, self-hostable, end-to-end encrypted.
+4. Independent sign-in plus a Google option.
+5. Web vault, then mobile.
+
+Placeholders still open (see `placeholders.json`): the real icon set (the current one is a flat placeholder), the legal host and text, and the brand palette.
+
+## Gotchas
+
+- All logic goes in RightKit and is published through its CI (`qualify-direct.yml` → `publish-direct`). RightPass only takes exact pins.
+- If RightKit qualification fails with "main moved past X; requalify", someone else pushed to main. Just re-dispatch it.
+- For a RightKit version bump, edit `packages/release/rightkit-versions.json` and its byte-identical copy `packages/build-control-policy/src/ownership-session-versions.json`, then run `node scripts/generate-index.mjs` and `node scripts/preflight.mjs`.
+- `.github/workflows/*.yml` in RightPass are generated by `right-git sync`. Edit `.rightgit.json`, not the YAML.
+- A push cancels any running `rightpass-dev-build`. Let a build finish before pushing again if you want its artifacts.
