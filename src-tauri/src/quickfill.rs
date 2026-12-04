@@ -171,7 +171,8 @@ mod imp {
                     Ok(origin.clone())
                 } else {
                     Err(Stop::Notice(
-                        "Quick fill works in Chrome, Edge, Firefox, Brave, Vivaldi and Opera.".into(),
+                        "Quick fill works in Chrome, Edge, Firefox, Brave, Vivaldi and Opera."
+                            .into(),
                     ))
                 }
             }
@@ -249,7 +250,8 @@ mod imp {
     /// The password, asked of the engine only after the target was re-proven. It lives in a `Secret` (zeroed on
     /// drop); the reply value is moved out so no second copy stays in the JSON.
     fn reveal_password(engine: &EngineSupervisor, id: &str) -> Result<Secret, Stop> {
-        let mut reply = match engine.call("vault.reveal", json!({ "id": id, "field": "password" })) {
+        let mut reply = match engine.call("vault.reveal", json!({ "id": id, "field": "password" }))
+        {
             Ok(reply) => reply,
             Err(error) => {
                 return Err(Stop::Notice(if error.to_string().starts_with("locked") {
@@ -262,7 +264,9 @@ mod imp {
         match reply.get_mut("value").map(Value::take) {
             Some(Value::String(password)) => Secret::new(password)
                 .map_err(|_| Stop::Notice("The saved password cannot be typed.".into())),
-            _ => Err(Stop::Notice("RightPass could not read the password.".into())),
+            _ => Err(Stop::Notice(
+                "RightPass could not read the password.".into(),
+            )),
         }
     }
 

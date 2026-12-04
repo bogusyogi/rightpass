@@ -33,6 +33,16 @@ rightkit-daemon = "=0.9.5"
 rightkit-power = "=0.1.0"
 rightkit-credentials = "=0.5.12"
 rightkit-agent-tools = { version = "=0.4.4", default-features = false }
+# Agent access (W4-04..W4-06). None of the three is published yet: the pins resolve only once the integration owner
+# has released them (and `packages/release/rightkit-versions.json` lists them), as with rightkit-automation 0.7.9 in
+# src-tauri/Cargo.toml. They also need a rightkit-password-vault release that carries `AgentHook`,
+# `VaultCommands::with_agent` and `BrokerConfig::agent_app` (vault-agent/INTEGRATION.md sections 2 and 3).
+# rightkit-vault-agent: pairing, grants, approvals, receipts and `vault.agent.call` (the connector gateway runs here).
+rightkit-vault-agent = "=0.1.0"
+# rightkit-vault-ssh: the ssh-agent wire protocol and per-key policy; the engine hosts one endpoint per principal.
+rightkit-vault-ssh = "=0.1.0"
+# rightkit-vault-connectors: the connector gateway and its HTTP transport, handed to the agent module.
+rightkit-vault-connectors = "=0.1.0"
 serde_json = "1"
 
 [lints]

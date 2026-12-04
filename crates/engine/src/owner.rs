@@ -1,5 +1,5 @@
-//! Who owns the vault broker: the code-signing identity every caller of the engine's broker must carry, and the
-//! names the broker is published under. This is the ONE place these appear.
+//! Who owns the vault broker: the code-signing identity every caller of the engine's broker must carry. This is the
+//! ONE place it appears. The names the broker is published under live in `rightpass-protocol`, shared with `rp`.
 //!
 //! The broker (rightkit-password-vault `broker`) checks, on every call, that the process on the other end of the
 //! connection is signed by [`policy`]. A value that is empty or malformed never matches, so until the release
@@ -15,12 +15,10 @@
 //!   (`Get-AuthenticodeSignature`, `SignerCertificate.GetNameInfo(SimpleName)`), not from the release environment.
 use rightkit_daemon::{PeerPolicy, SigningIdentity};
 
-/// The service name clients discover (`rightkit_daemon` service record).
-pub const SERVICE: &str = "rightpass-vault";
-/// The `hello` app label of the RightPass window: every `vault.*` method.
-pub const WINDOW_APP: &str = "rightpass";
-/// The `hello` app label of the `rp` command line: status, lock, list, match and generate only.
-pub const CLI_APP: &str = "rp";
+pub use rightpass_protocol::{
+    VAULT_AGENT_APP as AGENT_APP, VAULT_CLI_APP as CLI_APP, VAULT_SERVICE as SERVICE,
+    VAULT_WINDOW_APP as WINDOW_APP,
+};
 
 /// Apple team identifier of the RightPass release signing identity. UNSET: fill in from the release environment.
 pub const MAC_TEAM_ID: &str = "";
@@ -29,10 +27,9 @@ pub const WINDOWS_SIGNER_COMMON_NAME: &str = "";
 
 /// The signers the broker admits: the macOS team and the Windows Authenticode signer of the same product.
 pub fn policy() -> PeerPolicy {
-    PeerPolicy::signed_by(SigningIdentity::MacTeamId(MAC_TEAM_ID.to_string()))
-        .or_signed_by(SigningIdentity::WindowsCommonName(
-            WINDOWS_SIGNER_COMMON_NAME.to_string(),
-        ))
+    PeerPolicy::signed_by(SigningIdentity::MacTeamId(MAC_TEAM_ID.to_string())).or_signed_by(
+        SigningIdentity::WindowsCommonName(WINDOWS_SIGNER_COMMON_NAME.to_string()),
+    )
 }
 
 #[cfg(test)]

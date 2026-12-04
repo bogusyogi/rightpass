@@ -17,6 +17,14 @@ pub const METHOD_ECHO: &str = "echo";
 pub const JOB_KIND_ECHO: &str = "echo";
 /// This app's identity for `rightkit_daemon::mode`: the binding key and the folder name under the suite.
 pub const APP: AppId = AppId::new("rightpass");
+/// The vault broker's service name, which clients discover (`rightkit_daemon` service record).
+pub const VAULT_SERVICE: &str = "rightpass-vault";
+/// The `hello` app label of the RightPass window: every `vault.*` method.
+pub const VAULT_WINDOW_APP: &str = "rightpass";
+/// The `hello` app label of the `rp` command line: status, lock, list, match and generate only.
+pub const VAULT_CLI_APP: &str = "rp";
+/// The `hello` app label of the agent endpoint (`rp-mcp`): the nine `vault.agent.*` agent methods and nothing else.
+pub const VAULT_AGENT_APP: &str = "rp-agent";
 
 /// The release-or-test decision, made once per process. Every binary of the app reaches it before it opens a
 /// store, a log or a credential (`app_data_root` calls it). Every build decides "release": the real

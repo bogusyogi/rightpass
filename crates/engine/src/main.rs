@@ -11,7 +11,9 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::sync::{mpsc, Arc};
 
+mod agents;
 mod owner;
+mod ssh;
 
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_credentials::{Config, Namespace, Store};
@@ -20,7 +22,7 @@ use rightkit_job_queue::{
     JobStore, Runner, Sink, CONTRACT_VERSION,
 };
 use rightkit_password_vault::broker::{Broker, BrokerConfig};
-use rightkit_password_vault::engine::{OsKeyStore, VaultCommands};
+use rightkit_password_vault::engine::{AgentHook, OsKeyStore, VaultCommands};
 use rightkit_password_vault::KdfParams;
 use rightkit_power::{Event, Power};
 use rightpass_protocol::{
@@ -105,7 +107,7 @@ impl CommandSet for DomainCommands {
 }
 
 /// The vault command set over the vault file under the app data root, its device Secret Key in the OS credential store.
-fn vault_commands(data: &Path) -> Result<VaultCommands, String> {
+fn vault_commands(data: &Path, hook: Arc<dyn AgentHook>) -> Result<VaultCommands, String> {
     let namespace = Namespace::new(VAULT_KEY_SERVICE).map_err(|e| e.to_string())?;
     let keys = OsKeyStore::new(Store::open(Config::new(namespace)), VAULT_KEY_ACCOUNT);
     let vault_dir = data.join("vault");
@@ -114,22 +116,26 @@ fn vault_commands(data: &Path) -> Result<VaultCommands, String> {
         vault_dir.join("vault.rkpv"),
         KdfParams::recommended(),
         Box::new(keys),
-    ))
+    )
+    .with_agent(hook))
 }
 
 /// Hosts the vault as the per-user local service on this user's suite. Every caller must carry the RightPass signing
 /// identity (`owner::policy`). Without the idle lock the keys could outlive their use, so a broker whose idle lock
 /// could not start is a failed start, not a degraded one.
-fn start_broker(data: &Path) -> Result<Arc<Broker>, String> {
+fn start_broker(data: &Path, hook: Arc<dyn AgentHook>) -> Result<Arc<Broker>, String> {
     let suite = app_suite()?;
+    // The third label: the agent endpoint (`rp-mcp`) may call the nine agent methods only (never decide, pair or reveal).
     let config = BrokerConfig::new(
         owner::SERVICE,
         env!("CARGO_PKG_VERSION"),
         owner::WINDOW_APP,
         owner::CLI_APP,
         owner::policy(),
-    );
-    let broker = Broker::start(&suite, vault_commands(data)?, config).map_err(|e| e.to_string())?;
+    )
+    .agent_app(owner::AGENT_APP);
+    let broker =
+        Broker::start(&suite, vault_commands(data, hook)?, config).map_err(|e| e.to_string())?;
     if !broker.idle_lock_running() {
         return Err("the vault's idle lock could not start".to_string());
     }
@@ -243,7 +249,16 @@ fn main() {
     if args.is_empty() || args[0] == "--stdio" {
         // The supervised engine is the one process that holds vault keys: the broker hosts the vault, the window's
         // stdio calls go through the SAME vault (and its idle clock), and the OS session events lock it.
-        let broker = start_broker(&data).unwrap_or_else(|e| exit_with("broker_start", &e, 1));
+        // Agent access: the agent module, then one SSH endpoint per active paired principal (ssh.rs), then the broker
+        // that routes the agent label to the module.
+        let agent = agents::AgentAccess::new().unwrap_or_else(|e| exit_with("agent_start", &e, 1));
+        let ssh_root = data.join("ssh");
+        rightpass_protocol::ensure_private_dir(&ssh_root)
+            .unwrap_or_else(|e| exit_with("ssh_start", &e, 1));
+        let ssh = ssh::SshHost::start(agent.ssh_directory(), ssh_root)
+            .unwrap_or_else(|e| exit_with("ssh_start", &e, 1));
+        let broker = start_broker(&data, agent.hook(Some(ssh.wake())))
+            .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
         watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
         let dispatcher = dispatcher(&data, Some(broker.command_set()))
             .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
@@ -255,7 +270,13 @@ fn main() {
         );
         // Drop the keys before the process ends, whatever ended the serve loop.
         let locked = broker.lock_now();
-        std::process::exit(if served.is_ok() && locked.is_ok() { 0 } else { 1 });
+        // `exit` runs no destructors: remove the SSH sockets and close their connections first.
+        ssh.shutdown();
+        std::process::exit(if served.is_ok() && locked.is_ok() {
+            0
+        } else {
+            1
+        });
     }
 
     // One-shot CLI: no vault. Only the supervised engine holds vault keys; `rp` reaches them through the broker.
