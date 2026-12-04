@@ -19,7 +19,7 @@
   "gate": {
     "path": "scripts/gate.sh"
   },
-  "defaultBranch": "main",
+  "defaultBranch": "master",
   "rustCache": {
     "workspaces": [
       "."
