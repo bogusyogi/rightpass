@@ -27,3 +27,4 @@ minimumReleaseAgeExclude:
   - '@rightkit/tauri@0.4.7'
   - '@rightkit/theme@0.3.4'
   - '@rightkit/outdated@0.3.0'
+  - '@rightkit/ci@0.3.8'

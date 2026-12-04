@@ -4,7 +4,7 @@ name: rightpass-ci
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [main]
 permissions:
   contents: read
 # concurrency.mainPushes queue, recorded exception to one CI run per repo: the rendered supersede job trips the actionlint script-size limit of the Class A check; every default-branch commit keeps its own gate result until that render is fixed in RightKit
@@ -28,6 +28,10 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - name: Name the pull request base for the gate's merge-base rules
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: git update-ref "refs/remotes/origin/main" "$(git rev-parse --verify 'HEAD^1^{commit}')"
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "24"
