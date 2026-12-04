@@ -3923,9 +3923,9 @@ dependencies = [
 
 [[package]]
 name = "rightkit-password-vault"
-version = "0.2.1"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bbb3fab5055dc0b7748a15e8284f4a4831bb11ba0741bd24107e3674283f1e7"
+checksum = "b987d2cde1ee903f6d92ba6bd0c335dc8be27ea2b73395d8a3e7442f2abe8000"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -4155,12 +4155,16 @@ dependencies = [
 name = "rightpass-engine"
 version = "0.1.0"
 dependencies = [
+ "chacha20poly1305",
+ "getrandom 0.4.3",
+ "hkdf",
  "rightkit-agent-tools",
  "rightkit-crash",
  "rightkit-credentials",
  "rightkit-daemon",
  "rightkit-db",
  "rightkit-fs",
+ "rightkit-http",
  "rightkit-job-queue",
  "rightkit-password-vault",
  "rightkit-power",
@@ -4171,6 +4175,9 @@ dependencies = [
  "rightkit-vault-sync",
  "rightpass-protocol",
  "serde_json",
+ "sha2 0.11.1",
+ "x25519-dalek",
+ "zeroize",
 ]
 
 [[package]]
