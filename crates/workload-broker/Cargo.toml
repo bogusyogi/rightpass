@@ -27,7 +27,7 @@ rightkit-vault-agent = "=0.1.0"
 rightkit-vault-connectors = "=0.1.0"
 # The pairing ceremony (the `rk-pair/1` short code) and the Ed25519 plus X25519 key pair type. The roster, the log and the
 # key wraps of this crate are NOT used: a workload is never a roster device. No HTTP stack is needed here.
-rightkit-vault-sync = { version = "=0.1.0", default-features = false }
+rightkit-vault-sync = { version = "=0.1.1", default-features = false }
 # The local service the agents on this machine connect to, and the owner-only file writes. Same pins as the engine.
 rightkit-daemon = "=0.9.5"
 rightkit-fs = { version = "=0.5.3", features = ["fs"] }

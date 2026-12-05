@@ -33,14 +33,12 @@ rightkit-sidecar = "=0.3.4"
 rightkit-password-vault = { version = "=0.2.2", features = ["engine", "os-keystore", "broker", "protected-unlock", "root-key"] }
 # Client sync (W3-03): the signed roster, the offline queue, checkpoints and the sync worker's HTTP transport. Not
 # published until the integration owner has released it; the pin resolves only after that, as with the agent crates below.
-rightkit-vault-sync = "=0.1.0"
+rightkit-vault-sync = "=0.1.1"
 # The pairing relay (`/v2/pair/{slot}`): the same first-party HTTP client `HttpSyncServer` uses, pinned as the app shell pins it.
 rightkit-http = { version = "=0.4.1", default-features = false }
-# The sealed enrollment bundle and its transcript, byte for byte as the web vault builds them (`rightkit-vault-wasm`
-# pairing.rs and crypt.rs); neither vault crate exposes them. Same versions and features as `rightkit-vault-sync`.
+# The enrollment bundle itself comes from `rightkit_vault_sync::enroll` (shared with the web vault). These two remain for
+# the engine's own hashing and the low-order check on a new device's encryption key. Same versions as `rightkit-vault-sync`.
 sha2 = "0.11"
-hkdf = "0.13"
-chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 x25519-dalek = { version = "3", default-features = false, features = ["static_secrets", "zeroize"] }
 # The access recovery verifier (W3-04): the Ed25519 public key of the code's derived seed, as `rightkit-vault-wasm` recovery.rs
 # derives it. Same version as the crates above resolve (Cargo.lock: 3.0.0).

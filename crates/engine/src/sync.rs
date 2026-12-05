@@ -58,10 +58,10 @@ mod recovery;
 mod relay;
 
 use enroll::{
-    hex_array, hex_decode, hex_encode, nonce16, random_array, seal_bundle, sha256, usable_enc_key,
-    Header, Transcript,
+    hex_array, hex_decode, hex_encode, nonce16, random_array, sha256, usable_enc_key, Header,
 };
 use relay::{Credential, Invitation, Relay, RelayError, Role};
+use rightkit_vault_sync::{seal_bundle, BundleContents, EnrollTranscript};
 
 /// Window-only methods. They are registered on the window's stdio command set only: the broker lists none of them,
 /// so neither the CLI label nor the agent label can reach them.
@@ -1706,7 +1706,7 @@ impl Actor {
             .grant_keys(&entry.device)
             .map_err(sync_refusal)?;
         let roster = self.client.roster();
-        let transcript = Transcript {
+        let transcript = EnrollTranscript {
             slot: &pairing.slot,
             account: &self.account,
             approver: self.client.id().as_str(),
@@ -1717,14 +1717,18 @@ impl Actor {
             roster_seq: roster.head_seq(),
             roster_head: roster.head_hash(),
         };
-        let sealed = seal_bundle(
-            &transcript.hash(),
-            &entry.enc_key,
-            pairing.generation,
-            root.expose(),
-            &header.to_value(),
-        )
-        .map_err(|m| refuse("bundle_failed", m))?;
+        let contents = BundleContents {
+            root: Zeroizing::new(*root.expose()),
+            generation: pairing.generation,
+            header_json: serde_json::to_vec(&header.to_value())
+                .map_err(|_| refuse("bundle_failed", "the vault header could not be encoded"))?,
+        };
+        let sealed = seal_bundle(&entry.enc_key, &transcript, &contents).map_err(|_| {
+            refuse(
+                "bundle_failed",
+                "the keys could not be sealed to the new device",
+            )
+        })?;
         let entries = serde_json::to_value(roster.entries())
             .map_err(|_| refuse("error", "the device list could not be encoded"))?;
         let bundle = json!({ "roster": entries, "sealed": hex_encode(&sealed) });

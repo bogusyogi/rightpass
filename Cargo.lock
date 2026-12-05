@@ -4125,9 +4125,9 @@ dependencies = [
 
 [[package]]
 name = "rightkit-vault-sync"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04ea1fbe6ab835d66f5ba07251be3c122ba301a23c097e85d72878452a4be172"
+checksum = "7a9fa45a599550f99103d5fccbf70e049274174ac11baf835d3f156fd4d68732"
 dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",
@@ -4187,10 +4187,8 @@ name = "rightpass-engine"
 version = "0.1.0"
 dependencies = [
  "base64ct",
- "chacha20poly1305",
  "ed25519-dalek",
  "getrandom 0.4.3",
- "hkdf",
  "psl",
  "rightkit-agent-tools",
  "rightkit-crash",

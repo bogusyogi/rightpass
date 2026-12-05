@@ -35,14 +35,15 @@ use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
 use super::enroll::{
-    ct_eq, hex_decode, hex_encode, nonce16, open_bundle, Header, Transcript, MAX_BUNDLE_BYTES,
-    MAX_OFFER_BYTES, MAX_ROSTER_ENTRIES,
+    ct_eq, hex_decode, hex_encode, nonce16, Header, MAX_BUNDLE_BYTES, MAX_OFFER_BYTES,
+    MAX_ROSTER_ENTRIES,
 };
 use super::relay::{self, checked_host, Credential, Invitation, Relay, RelayError, Role};
 use super::{
     encode_state, refuse, sync_refusal, text, with_vault, Fail, JobError, JobResult, SyncHost,
     DEVICE_KEY_ACCOUNT, PAIRING_TTL,
 };
+use rightkit_vault_sync::{open_bundle, EnrollTranscript};
 
 /// The slot both sides put in the transcript when no relay carries the messages. The nonces of the pairing still bind
 /// the transcript to this one pairing.
@@ -585,7 +586,7 @@ impl Join {
             ));
         }
 
-        let transcript = Transcript {
+        let transcript = EnrollTranscript {
             slot: &self.slot,
             account: &self.account,
             approver: offer.approver.as_str(),
@@ -596,8 +597,16 @@ impl Join {
             roster_seq: roster.head_seq(),
             roster_head: roster.head_hash(),
         };
-        let (_sign_seed, enc_seed) = seeds_of(&self.seeds)?;
-        let opened = open_bundle(enc_seed, &transcript.hash(), &sealed).map_err(bad_bundle)?;
+        let contents = open_bundle(&self.keys, &transcript, &sealed)
+            .map_err(|_| bad_bundle("the sealed keys do not open for this device"))?;
+        let header: Value = serde_json::from_slice(&contents.header_json)
+            .map_err(|_| bad_bundle("the vault header in the bundle is not valid"))?;
+        let header = Header::from_value(&header)
+            .ok_or_else(|| bad_bundle("the vault header in the bundle is not valid"))?;
+        let opened = Opened {
+            root: contents.root,
+            header,
+        };
         if !opened.header.check(&self.account) {
             return Err(bad_bundle("the vault header in the bundle is not valid"));
         }
@@ -718,4 +727,10 @@ impl Join {
             "host_saved": host_saved,
         }))
     }
+}
+
+/// What the approver's bundle held, as this device keeps it until the password confirms it.
+struct Opened {
+    root: Zeroizing<[u8; 32]>,
+    header: Header,
 }
