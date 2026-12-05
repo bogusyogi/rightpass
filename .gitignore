@@ -13,3 +13,6 @@ src-tauri/gen/
 
 # Web vault: generated wasm package (web/scripts/build-wasm.sh). The pin crate target dir is covered by target/ above.
 /web/pkg/
+
+# SwiftPM build and checkout cache
+apple/.build/

@@ -3,7 +3,7 @@
 // Native input (git-ignored, produced by cargo-ndk, see ../README.md):
 //   src/main/jniLibs/<abi>/librightpass_android_ffi.so
 //
-// Every version below is a pin from memory of the androidx and AGP release notes and has NOT been resolved by a Gradle run.
+// Every version below resolves (gradle.lockfile, Gradle 8.11.1, 2026-12-05); nothing has been compiled or run on a device yet.
 // `androidx.credentials:credentials` carries the `androidx.credentials.provider` package used here; 1.5.0 is the line the
 // API names in the Kotlin sources were checked against (each source file marks the names it is least sure of).
 
@@ -64,6 +64,12 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+// Every configuration locks its resolved dependencies (gradle.lockfile beside this file; regenerate with
+// `gradle :app:dependencies --write-locks`, see ../README.md).
+dependencyLocking {
+    lockAllConfigurations()
 }
 
 dependencies {

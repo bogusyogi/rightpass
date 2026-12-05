@@ -15,7 +15,7 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        // Same pins as the rightkit-android 0.2.0 module's own settings. UNVERIFIED: confirm on the first real build.
+        // Same pins as the rightkit-android 0.3.5 module's own settings; they resolve (app/gradle.lockfile).
         id("com.android.application") version "8.7.3"
         id("com.android.library") version "8.7.3"
         id("org.jetbrains.kotlin.android") version "2.0.21"

@@ -61,7 +61,7 @@ jobs:
           jq -e '.background.service_worker == "background.js" and .action.default_popup == "popup.html"' manifest.json
           if grep -Eq '<script[^>]*>[^<]' popup.html; then echo 'inline script in popup.html'; exit 1; fi
           if grep -Eq '(src|href)="https?://' popup.html; then echo 'remote URL in popup.html'; exit 1; fi
-          if grep -Eq '\beval\(|new Function' *.js; then echo 'dynamic code in the build'; exit 1; fi
+          if grep -Eq '\beval\(|new Function' ./*.js; then echo 'dynamic code in the build'; exit 1; fi
           if grep -Eq '^\s*(import|export)\s' content.js; then echo 'content.js is not a classic script'; exit 1; fi
       - name: Upload extension build artifact
         if: ${{ success() }}

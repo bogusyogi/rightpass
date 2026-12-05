@@ -146,7 +146,7 @@ fn load() -> Api {
         return Api::default();
     };
     // The module handle is deliberately never freed: the entry points must stay valid for the process lifetime.
-    // SAFETY (every `resolve`): each field's type is the signature of the export it is bound to, from
+    // SAFETY: for every `resolve` here, each field's type is the signature of the export it is bound to, from
     // webauthnplugin.h (functions) and pluginauthenticator.h (structs) of SDK 10.0.26100.0.
     unsafe {
         Api {
