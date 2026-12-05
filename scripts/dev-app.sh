@@ -13,7 +13,7 @@ ext=""
 case "$host" in *windows*) ext=".exe" ;; esac
 
 pnpm build
-cargo build --locked --release -p rightpass-engine
+cargo build --locked --release -p rightpass-engine -p rightpass-browser-host
 # Not shipped in the dev app yet, built so CI compiles them: the workload broker (W4-08) and the Windows passkey
 # provider (W2-03; a stub off Windows).
 cargo build --locked --release -p rightpass-workload-broker -p rightpass-win-passkey -p rightpass-apple-ffi -p rightpass-android-ffi
@@ -21,6 +21,8 @@ cargo build --locked --release -p rightpass-workload-broker -p rightpass-win-pas
 cargo clippy --locked --release --workspace --all-targets -- -D warnings
 mkdir -p src-tauri/binaries
 cp "target/release/rightpass-engine$ext" "src-tauri/binaries/rightpass-engine-$host$ext"
+# The browser native-messaging host ships beside the engine; its manifests are registered by the installer.
+cp "target/release/rightkit-vault-native-host$ext" "src-tauri/binaries/rightkit-vault-native-host-$host$ext"
 
 overrides='{"build":{"beforeBuildCommand":""},"bundle":{"createUpdaterArtifacts":false}}'
 rm -rf dist-dev && mkdir -p dist-dev
@@ -31,7 +33,7 @@ case "$host" in
     ;;
   *windows*)
     pnpm exec tauri build --ci --no-bundle --config "$overrides"
-    cp target/release/rightpass.exe target/release/rightpass-engine.exe dist-dev/
+    cp target/release/rightpass.exe target/release/rightpass-engine.exe target/release/rightkit-vault-native-host.exe dist-dev/
     ;;
   *) echo "dev-app: no dev build for $host" >&2; exit 1 ;;
 esac

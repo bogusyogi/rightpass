@@ -4252,6 +4252,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rightkit-vault-native-host"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "70bbba29aba095d9720c1ecd12140266b314ae9bdbdf430d3aa08902dc2db735"
+dependencies = [
+ "rightkit-daemon",
+ "rightkit-password-vault",
+ "serde",
+ "serde_json",
+ "zeroize",
+]
+
+[[package]]
 name = "rightkit-vault-ssh"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4337,6 +4350,15 @@ dependencies = [
  "rightkit-password-vault",
  "serde",
  "serde_json",
+ "zeroize",
+]
+
+[[package]]
+name = "rightpass-browser-host"
+version = "0.1.0"
+dependencies = [
+ "rightkit-vault-native-host",
+ "rightpass-protocol",
  "zeroize",
 ]
 

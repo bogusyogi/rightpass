@@ -76,6 +76,12 @@
         "kind": "cargo-bin",
         "package": "rightpass-engine",
         "manifestPath": "crates/engine/Cargo.toml"
+      },
+      {
+        "kind": "cargo-bin",
+        "package": "rightpass-browser-host",
+        "bin": "rightkit-vault-native-host",
+        "manifestPath": "crates/browser-host/Cargo.toml"
       }
     ]
   },
@@ -122,7 +128,8 @@
           "targetTriple": "x86_64-pc-windows-msvc",
           "expectedInstalledPath": "{{localAppData}}/RightPass/rightpass.exe",
           "sidecars": [
-            "rightpass-engine.exe"
+            "rightpass-engine.exe",
+            "rightkit-vault-native-host.exe"
           ]
         }
       },
