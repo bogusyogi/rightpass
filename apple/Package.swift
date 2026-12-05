@@ -20,10 +20,10 @@ let package = Package(
         .library(name: "RightPassAppleGlue", targets: ["RightPassAppleGlue"]),
     ],
     dependencies: [
-        // PLACEHOLDER: where this checkout finds RightKitSwift (swift/RightKitSwift of the RightKit repository). Replace with
-        // the registry or archive reference the other native apps use. It supplies Keychain access (os-credential-store:
-        // RightKitCredentials), the App Group primitives (RightKitStore) and the engine client (RightKitEngineClient).
-        .package(path: "../../rightkit/swift/RightKitSwift"),
+        // RightKitSwift by exact tag, as RightKit's version feed records it (packages/release/rightkit-versions.json `swift`):
+        // Keychain access (os-credential-store: RightKitCredentials), the App Group primitives (RightKitStore) and the
+        // engine client (RightKitEngineClient). The package identity of the URL is `rightkit`.
+        .package(url: "https://github.com/Orthic-Labs/rightkit", exact: "0.9.0"),
     ],
     targets: [
         .target(name: "CRightPassApple"),
@@ -33,9 +33,9 @@ let package = Package(
             dependencies: [
                 "RightPassProviderCore",
                 "CRightPassApple",
-                .product(name: "RightKitCredentials", package: "RightKitSwift"),
-                .product(name: "RightKitStore", package: "RightKitSwift"),
-                .product(name: "RightKitEngineClient", package: "RightKitSwift"),
+                .product(name: "RightKitCredentials", package: "rightkit"),
+                .product(name: "RightKitStore", package: "rightkit"),
+                .product(name: "RightKitEngineClient", package: "rightkit"),
             ]
         ),
         .testTarget(name: "RightPassProviderCoreTests", dependencies: ["RightPassProviderCore"]),
