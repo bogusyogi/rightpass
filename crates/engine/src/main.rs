@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
 
 mod agents;
+mod browser;
 mod owner;
 mod passkey;
 mod ssh;
@@ -276,11 +277,17 @@ fn main() {
         // The Windows passkey provider's endpoint (W2-03) wraps the hook outermost: it takes the vault handle from
         // `attach_vault` and forwards everything else. Its service starts once the broker has the vault.
         let passkeys = passkey::PasskeyHost::new();
+        // Browser lockdown (W4-07) wraps the hook outermost: it sees every agent call and tells the browser extension,
+        // on a service of its own, whether an agent session is active.
+        let browser = browser::BrowserGuard::new();
         let broker = start_broker(
             &data,
-            passkeys.hook(workload.hook(sync.hook(agent.hook(Some(ssh.wake()))))),
+            browser.hook(passkeys.hook(workload.hook(sync.hook(agent.hook(Some(ssh.wake())))))),
         )
         .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
+        let browser_service = app_suite()
+            .and_then(|suite| browser.start(&suite))
+            .unwrap_or_else(|e| exit_with("browser_start", &e, 1));
         let passkey_service = app_suite()
             .and_then(|suite| passkeys.start(&suite))
             .unwrap_or_else(|e| exit_with("passkey_start", &e, 1));
@@ -301,6 +308,7 @@ fn main() {
         // `exit` runs no destructors: remove the SSH sockets and close their connections first.
         ssh.shutdown();
         passkey_service.shutdown();
+        browser_service.shutdown();
         std::process::exit(if served.is_ok() && locked.is_ok() {
             0
         } else {

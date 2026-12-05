@@ -17,5 +17,5 @@
     "noUnusedParameters": true
   },
   "include": ["src", "vite.config.ts"],
-  "exclude": ["node_modules", "dist", "dist-dev", "web", "src-tauri", "qa-e2e", "tests"]
+  "exclude": ["node_modules", "dist", "dist-dev", "web", "extension", "src-tauri", "qa-e2e", "tests"]
 }

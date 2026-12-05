@@ -1,0 +1,7 @@
+{
+  "name": "com.rightpass.vault",
+  "description": "RightPass native messaging host",
+  "path": "__ABSOLUTE_PATH_TO_rightkit-vault-native-host__",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://__32_LETTER_EXTENSION_ID__/"]
+}

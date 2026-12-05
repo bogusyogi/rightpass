@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "RightPass",
+  "version": "0.1.0",
+  "description": "Fill and save logins from your RightPass vault. Holds no keys and no vault; asks the RightPass app.",
+  "minimum_chrome_version": "121",
+  "incognito": "not_allowed",
+  "permissions": ["nativeMessaging", "activeTab", "webNavigation", "alarms"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*"],
+      "js": ["content.js"],
+      "all_frames": false,
+      "match_about_blank": false,
+      "match_origin_as_fallback": false,
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "RightPass",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "rightpass@rightpass.example",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}

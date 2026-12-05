@@ -51,6 +51,20 @@ pub const PASSKEY_METHODS: &[&str] = &[
     PASSKEY_METHOD_GET,
 ];
 
+/// The service name of the browser lockdown endpoint (W4-07): a local service of the engine of its own, like the passkey
+/// provider's, because the vault broker's method lists are fixed by the vault crate and have no place for it.
+pub const BROWSER_SERVICE: &str = "rightpass-browser";
+/// The `hello` app label of the browser native messaging host: the one method [`BROWSER_METHOD_LOCKDOWN`] and nothing else.
+pub const BROWSER_APP: &str = "rp-browser";
+/// The file stem of the native messaging host installed beside the engine (crate `rightkit-vault-native-host`). The
+/// engine identifies the process on the other end of every call as this executable before it answers.
+pub const BROWSER_HOST_NAME: &str = "rightkit-vault-native-host";
+/// Whether an agent session is active, so the browser extension must refuse every fill, reveal and capture:
+/// `{locked: bool, agent_sessions: u32, epoch: u64}`. No credential data.
+pub const BROWSER_METHOD_LOCKDOWN: &str = "vault.browser.lockdown";
+/// Everything the browser endpoint serves. Never on the vault broker's window, CLI or agent lists.
+pub const BROWSER_METHODS: &[&str] = &[BROWSER_METHOD_LOCKDOWN];
+
 /// The release-or-test decision, made once per process. Every binary of the app reaches it before it opens a
 /// store, a log or a credential (`app_data_root` calls it). Every build decides "release": the real
 /// per-user roots, with no override read from the environment (QA runs on the real data under rightkit-qa's snapshot and restore).
