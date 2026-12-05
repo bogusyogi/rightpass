@@ -17,7 +17,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use windows::core::{implement, interface, IUnknown, Interface, Ref, BOOL, GUID, HRESULT};
+use windows::core::{
+    implement, interface, IUnknown, IUnknown_Vtbl, Interface, Ref, BOOL, GUID, HRESULT,
+};
 use windows::Win32::Foundation::{CLASS_E_NOAGGREGATION, E_POINTER, S_OK};
 use windows::Win32::System::Com::{CoTaskMemAlloc, IClassFactory, IClassFactory_Impl};
 

@@ -37,7 +37,7 @@ use rightkit_password_vault::engine::{
     AgentHook, Caller, CommandSet, JobError, JobResult, Sink, VaultAccess, VaultHandle,
 };
 use rightkit_password_vault::{Error as VaultError, ItemKind, Vault};
-use rightkit_vault_connectors::{github, stripe, Connector, Gateway, HttpTransport};
+use rightkit_vault_connectors::{github, stripe, Gateway, HttpTransport};
 use rightkit_vault_sync::http::base64_decode;
 use rightkit_vault_sync::{
     ApproverSession, DeviceId, DeviceKeys, Error as SyncError, PairingRequest, PairingReveal,

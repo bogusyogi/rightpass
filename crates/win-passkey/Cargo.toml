@@ -37,6 +37,8 @@ windows = { version = "0.62.2", features = [
   "Win32_System_LibraryLoader",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# The `#[interface]` and `#[implement]` macros expand to paths under `windows_core`, so the crate must be a direct dependency.
+windows-core = "0.62.2"
 
 # This crate cannot take `[lints] workspace = true`: the workspace table sets `unsafe_code = "forbid"`, and a COM
 # server, CNG signature verification and a run-time bound plugin API need unsafe code. So the table is the workspace's
