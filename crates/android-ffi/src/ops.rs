@@ -304,6 +304,10 @@ mod tests {
     const CERT_OTHER: &str = "ff23456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     const CHALLENGE: &str = "AAECAwQFBgcICQoLDA0ODw";
 
+    fn at<'a>(value: &'a Value, path: &str) -> &'a Value {
+        value.pointer(path).unwrap_or(&Value::Null)
+    }
+
     fn temp_files_dir(name: &str) -> PathBuf {
         // Unique per process, per test and per run. Not removed afterwards: `std::fs::remove_dir_all` is a disallowed
         // method in this workspace, and the files are synthetic and live under the OS temp directory.
@@ -362,17 +366,19 @@ mod tests {
         let created =
             create_passkey(&dir, &key, &caller, &create_request("example.com"), 2).unwrap();
         let registration: Value =
-            serde_json::from_str(created["response_json"].as_str().unwrap()).unwrap();
-        let id = registration["id"].as_str().unwrap().to_string();
+            serde_json::from_str(at(&created, "/response_json").as_str().unwrap()).unwrap();
+        let id = at(&registration, "/id").as_str().unwrap().to_string();
         // A privileged browser builds its own clientDataJSON: the provider leaves it out.
-        assert!(registration["response"].get("clientDataJSON").is_none());
+        assert!(at(&registration, "/response")
+            .get("clientDataJSON")
+            .is_none());
 
         let listed = list_passkeys(&dir, &key, &caller, &get_request("example.com", "")).unwrap();
-        assert_eq!(listed["candidates"].as_array().map(Vec::len), Some(1));
+        assert_eq!(at(&listed, "/candidates").as_array().map(Vec::len), Some(1));
 
         let signed =
             get_assertion(&dir, &key, &caller, &get_request("example.com", ""), &id, 2).unwrap();
-        assert!(signed["response_json"].as_str().is_some());
+        assert!(at(&signed, "/response_json").as_str().is_some());
 
         // The same passkey is not offered to a look-alike origin, and an assertion for it is refused.
         let phish = browser_caller("https://example.com.evil.test");
@@ -402,9 +408,11 @@ mod tests {
         let good = app(CERT, CERT);
         let created = create_passkey(&dir, &key, &good, &create_request("example.com"), 2).unwrap();
         let registration: Value =
-            serde_json::from_str(created["response_json"].as_str().unwrap()).unwrap();
+            serde_json::from_str(at(&created, "/response_json").as_str().unwrap()).unwrap();
         // An app caller gets a clientDataJSON built here, naming the apk key hash and the package.
-        let client_data = registration["response"]["clientDataJSON"].as_str().unwrap();
+        let client_data = at(&registration, "/response/clientDataJSON")
+            .as_str()
+            .unwrap();
         let client_data = Base64UrlUnpadded::decode_vec(client_data).unwrap();
         let client_data = String::from_utf8(client_data).unwrap();
         assert!(client_data.contains(r#""type":"webauthn.create""#));
@@ -415,7 +423,7 @@ mod tests {
         let repackaged = app(CERT_OTHER, CERT);
         let listed = list_passkeys(&dir, &key, &repackaged, &get_request("example.com", ""));
         assert_eq!(listed.err().map(|f| f.code), Some("app_not_bound"));
-        let id = registration["id"].as_str().unwrap();
+        let id = at(&registration, "/id").as_str().unwrap();
         let signed = get_assertion(
             &dir,
             &key,
@@ -480,7 +488,7 @@ mod tests {
             r#","allowCredentials":[{"type":"other","id":"AQID"}]"#,
         );
         let listed = list_passkeys(missing, &[0u8; 32], &caller, &request).unwrap();
-        assert_eq!(listed["candidates"].as_array().map(Vec::len), Some(0));
+        assert_eq!(at(&listed, "/candidates").as_array().map(Vec::len), Some(0));
     }
 
     #[test]
@@ -495,11 +503,11 @@ mod tests {
     #[test]
     fn the_envelope_names_ok_and_never_carries_a_value_in_an_error() {
         let ok: Value = serde_json::from_str(&envelope(Ok(json!({"a": 1})))).unwrap();
-        assert_eq!(ok["ok"], json!(true));
+        assert_eq!(*at(&ok, "/ok"), json!(true));
         let err: Value =
             serde_json::from_str(&envelope(Err(Failure::malformed("challenge")))).unwrap();
-        assert_eq!(err["ok"], json!(false));
-        assert_eq!(err["error"], json!("malformed"));
+        assert_eq!(*at(&err, "/ok"), json!(false));
+        assert_eq!(*at(&err, "/error"), json!("malformed"));
     }
 
     #[test]
@@ -508,19 +516,19 @@ mod tests {
             r#"[{{"relation":["delegate_permission/common.get_login_creds"],"target":{{"namespace":"android_app","package_name":"com.example.app","sha256_cert_fingerprints":["{CERT}"]}}}}]"#
         );
         let yes = decide_app_binding(&links, "com.example.app", CERT).unwrap();
-        assert_eq!(yes["bound"], json!(true));
+        assert_eq!(*at(&yes, "/bound"), json!(true));
         let no = decide_app_binding(&links, "com.example.app", CERT_OTHER).unwrap();
-        assert_eq!(no["reason"], json!("no_match"));
+        assert_eq!(*at(&no, "/reason"), json!("no_match"));
         let bad = decide_app_binding(&links, "example", CERT).unwrap();
-        assert_eq!(bad["reason"], json!("bad_app_id"));
+        assert_eq!(*at(&bad, "/reason"), json!("bad_app_id"));
     }
 
     #[test]
     fn the_relying_party_is_read_from_either_request() {
         let get = relying_party(0, &get_request("example.com", "")).unwrap();
-        assert_eq!(get["rp_id"], json!("example.com"));
+        assert_eq!(*at(&get, "/rp_id"), json!("example.com"));
         let create = relying_party(1, &create_request("example.com")).unwrap();
-        assert_eq!(create["rp_id"], json!("example.com"));
+        assert_eq!(*at(&create, "/rp_id"), json!("example.com"));
         assert!(relying_party(7, "{}").is_err());
     }
 }
