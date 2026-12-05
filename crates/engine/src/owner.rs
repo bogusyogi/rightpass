@@ -16,8 +16,8 @@
 use rightkit_daemon::{PeerPolicy, SigningIdentity};
 
 pub use rightpass_protocol::{
-    VAULT_AGENT_APP as AGENT_APP, VAULT_CLI_APP as CLI_APP, VAULT_SERVICE as SERVICE,
-    VAULT_WINDOW_APP as WINDOW_APP,
+    VAULT_AGENT_APP as AGENT_APP, VAULT_CLI_APP as CLI_APP, VAULT_EXTENSION_APP as EXTENSION_APP,
+    VAULT_SERVICE as SERVICE, VAULT_WINDOW_APP as WINDOW_APP,
 };
 
 /// Apple team identifier of the RightPass release signing identity. UNSET: fill in from the release environment.

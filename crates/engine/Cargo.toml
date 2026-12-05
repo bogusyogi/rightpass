@@ -30,7 +30,7 @@ rightkit-sidecar = "=0.3.4"
 # `vault.conflicts` / `vault.resolve`.
 # 0.2.2 adds `root-key` (`RootKey`, `Vault::export_root_key`, `Vault::unlock_with_root_key`): the approver seals the Account Root
 # Key to a new device, and the new device unlocks the vault it just wrote from it (W3-03 joining).
-rightkit-password-vault = { version = "=0.2.2", features = ["engine", "os-keystore", "broker", "protected-unlock", "root-key"] }
+rightkit-password-vault = { version = "=0.2.3", features = ["engine", "os-keystore", "broker", "protected-unlock", "root-key"] }
 # Client sync (W3-03): the signed roster, the offline queue, checkpoints and the sync worker's HTTP transport. Not
 # published until the integration owner has released it; the pin resolves only after that, as with the agent crates below.
 rightkit-vault-sync = "=0.1.1"

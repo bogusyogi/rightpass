@@ -143,7 +143,9 @@ fn start_broker(data: &Path, hook: Arc<dyn AgentHook>) -> Result<Arc<Broker>, St
         owner::CLI_APP,
         owner::policy(),
     )
-    .agent_app(owner::AGENT_APP);
+    .agent_app(owner::AGENT_APP)
+    // The fourth: the browser native messaging host (`rp-extension`), EXTENSION_METHODS only (W2-06).
+    .extension_app(owner::EXTENSION_APP);
     let broker =
         Broker::start(&suite, vault_commands(data, hook)?, config).map_err(|e| e.to_string())?;
     if !broker.idle_lock_running() {

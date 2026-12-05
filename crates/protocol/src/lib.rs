@@ -25,6 +25,9 @@ pub const VAULT_WINDOW_APP: &str = "rightpass";
 pub const VAULT_CLI_APP: &str = "rp";
 /// The `hello` app label of the agent endpoint (`rp-mcp`): the nine `vault.agent.*` agent methods and nothing else.
 pub const VAULT_AGENT_APP: &str = "rp-agent";
+/// The `hello` app label of the browser native messaging host on the vault broker: `EXTENSION_METHODS` only
+/// (status, matches, a reveal limited to the password of a login the page matches, capture). The host names it.
+pub const VAULT_EXTENSION_APP: &str = "rp-extension";
 
 /// The service name of the Windows passkey provider's endpoint. It is a second local service of the engine, apart from
 /// the vault broker: the broker's method lists are fixed by the vault crate (window, CLI and agent), and a passkey

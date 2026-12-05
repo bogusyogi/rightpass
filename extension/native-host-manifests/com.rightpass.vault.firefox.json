@@ -3,5 +3,12 @@
   "description": "RightPass native messaging host",
   "path": "__ABSOLUTE_PATH_TO_rightkit-vault-native-host__",
   "type": "stdio",
-  "allowed_extensions": ["rightpass@rightpass.example"]
+  "allowed_extensions": [
+    "rightpass@rightpass.example"
+  ],
+  "rightkit_lockdown": {
+    "service": "rightpass-browser",
+    "app": "rp-browser",
+    "method": "vault.browser.lockdown"
+  }
 }

@@ -21,7 +21,7 @@ rightkit-android = "=0.2.0"
 rightkit-passkeys = "=0.2.0"
 # The vault file, the credential matcher (`AppId`, `decide_app`, `WebBinding`, the phishing corpus). `root-key` is the
 # host-side unlock the Kotlin side feeds (the same feature the web vault uses).
-rightkit-password-vault = { version = "=0.2.2", features = ["root-key"] }
+rightkit-password-vault = { version = "=0.2.3", features = ["root-key"] }
 # The exports of `src/jni_boundary.rs`. rightkit-android does not re-export it. DECISION for the integration owner: the
 # ownership fingerprint `android.cargo.jni` (advise) will flag this direct dependency; it is the app cdylib's own surface,
 # which rightkit-android's README says belongs here.

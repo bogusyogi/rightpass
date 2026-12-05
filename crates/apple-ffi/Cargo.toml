@@ -16,7 +16,7 @@ crate-type = ["staticlib", "rlib"]
 [dependencies]
 # The same pins as the engine. The vault is opened with `root-key` only: no engine, broker or OS key store is linked
 # into the extension (an iOS extension has a small memory limit and no engine).
-rightkit-password-vault = { version = "=0.2.2", default-features = false, features = ["root-key"] }
+rightkit-password-vault = { version = "=0.2.3", default-features = false, features = ["root-key"] }
 # The platform-neutral passkey core: origin and relying-party checks, exact authenticator data and flags, ES256 signing.
 rightkit-passkeys = "=0.2.0"
 # The public suffix list the passkey core asks its host for (the same list the engine uses).
