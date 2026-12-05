@@ -117,15 +117,20 @@ function integrityPlugin(syncOrigin: string, version: string): Plugin {
         if (/<script\b(?![^>]*\bsrc=)/.test(page)) throw new Error("rightpass-integrity: inline script in index.html");
         html.source = page;
 
-        this.emitFile({ type: "asset", fileName: "_headers", source: headersFile(syncOrigin) });
+        // An asset emitted here is not in `bundle` yet (rolldown), so `_headers` is hashed from its source directly.
+        const headers = headersFile(syncOrigin);
+        this.emitFile({ type: "asset", fileName: "_headers", source: headers });
+        const headerBytes = Buffer.from(headers, "utf8");
 
-        const files = Object.entries(bundle)
-          .map(([name, file]) => {
-            const data = bytesOf(file);
-            return { path: name, sha256: digest("sha256", data, "hex"), bytes: data.length };
-          })
-          .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-        if (!files.some((f) => f.path === "_headers")) throw new Error("rightpass-integrity: _headers was not emitted");
+        const files = [
+          ...Object.entries(bundle)
+            .filter(([name]) => name !== "_headers")
+            .map(([name, file]) => {
+              const data = bytesOf(file);
+              return { path: name, sha256: digest("sha256", data, "hex"), bytes: data.length };
+            }),
+          { path: "_headers", sha256: digest("sha256", headerBytes, "hex"), bytes: headerBytes.length },
+        ].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
         const manifest = {
           schema: 1,
           app: "rightpass-web",
