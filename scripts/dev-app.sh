@@ -17,6 +17,8 @@ cargo build --locked --release -p rightpass-engine
 # Not shipped in the dev app yet, built so CI compiles them: the workload broker (W4-08) and the Windows passkey
 # provider (W2-03; a stub off Windows).
 cargo build --locked --release -p rightpass-workload-broker -p rightpass-win-passkey -p rightpass-apple-ffi -p rightpass-android-ffi
+# Lint every crate the way the gated compile does, so new code is checked even while the gate's Class A is blocked.
+cargo clippy --locked --release --workspace --all-targets -- -D warnings
 mkdir -p src-tauri/binaries
 cp "target/release/rightpass-engine$ext" "src-tauri/binaries/rightpass-engine-$host$ext"
 
