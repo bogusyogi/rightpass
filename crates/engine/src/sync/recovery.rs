@@ -394,12 +394,11 @@ pub fn password_changed(host: &SyncHost) {
     let Ok(account) = with_vault(&handle, |v| Ok(v.account().to_string())) else {
         return;
     };
-    match update(host, &account, |s| {
+    // Best effort: a state file that cannot be written leaves the generation as it was.
+    update(host, &account, |s| {
         s.generation = s.highest().saturating_add(1);
-    }) {
-        Ok(()) => {}
-        Err(_) => {}
-    }
+    })
+    .ok();
 }
 
 /// `vault.recovery.kit {reveal?}`: the Emergency Kit's contents. The Secret Key leaves only when `reveal` is true, one
@@ -537,14 +536,12 @@ fn issue(host: &Arc<SyncHost>, kind: Issue) -> JobResult<Value> {
         Err(error) => {
             // Only an answer that never came leaves the worker's state unknown; a refusal changed nothing.
             if error.code != UNSURE {
-                match update(host, &facts.account, |s| {
+                update(host, &facts.account, |s| {
                     if s.pending == Some(chosen) {
                         s.pending = None;
                     }
-                }) {
-                    Ok(()) => {}
-                    Err(_) => {}
-                }
+                })
+                .ok();
             }
             Err(error)
         }

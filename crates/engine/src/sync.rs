@@ -808,10 +808,7 @@ impl SyncHost {
             return None;
         }
         let handle = self.vault_handle()?;
-        match with_vault(&handle, |v| export_head(v, item, None)) {
-            Ok(export) => export,
-            Err(_) => None,
-        }
+        with_vault(&handle, |v| export_head(v, item, None)).unwrap_or_default()
     }
 }
 
@@ -1986,8 +1983,7 @@ impl Actor {
                 self.unsaved = true;
             }
             // Bound already: a reconcile and a write raced, and one of them won.
-            Err(SyncError::Refused(reason)) if reason == "that vault revision is already bound" => {
-            }
+            Err(SyncError::Refused("that vault revision is already bound")) => {}
             Err(e) => self.defer(export, e.to_string()),
         }
     }

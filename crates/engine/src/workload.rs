@@ -668,7 +668,7 @@ fn parse_plan(value: Option<&Value>, connectors: &[(String, Vec<String>)]) -> Jo
             let known = connectors
                 .iter()
                 .find(|(id, _)| id == connector)
-                .is_some_and(|(_, actions)| actions.iter().any(|a| *a == operation));
+                .is_some_and(|(_, actions)| actions.contains(&operation));
             if !known {
                 return Err(invalid("that action does not exist for that connector"));
             }
