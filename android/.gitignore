@@ -1,0 +1,9 @@
+# Build output and generated native libraries (cargo-ndk writes the .so files under app/src/main/jniLibs).
+.gradle/
+build/
+app/build/
+app/src/main/jniLibs/
+local.properties
+*.jks
+*.keystore
+keystore.properties

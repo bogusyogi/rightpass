@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RightPass</string>
+    <string name="provider_label">RightPass</string>
+    <string name="unlock_action_title">Unlock RightPass</string>
+    <string name="create_entry_description">Save to RightPass</string>
+    <string name="prompt_title_unlock">Unlock RightPass</string>
+    <string name="prompt_title_sign_in">Use your RightPass passkey</string>
+    <string name="prompt_title_create">Save a passkey to RightPass</string>
+    <string name="prompt_title_fill">Fill from RightPass</string>
+    <string name="prompt_title_save">Save to RightPass</string>
+    <string name="prompt_negative">Cancel</string>
+    <string name="autofill_item_title">RightPass</string>
+    <string name="chooser_title">Choose a login</string>
+    <string name="save_title">Save this login to RightPass?</string>
+    <string name="save_confirm">Save</string>
+    <string name="save_cancel">Cancel</string>
+    <string name="not_set_up">RightPass is not set up on this device. Open RightPass and turn on device unlock.</string>
+    <string name="save_failed">RightPass could not save this login.</string>
+    <string name="no_login">RightPass has no login for this site or app.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- android:fullBackupContent (API 23-30). Keystore keys never restore on a new device, so a restored device-unlock blob or
+     credential store would hold entries nothing can decrypt: keep them out of backup. The vault file itself is ciphertext
+     and is restored by sync, not by Auto Backup. -->
+<full-backup-content>
+    <exclude domain="file" path="vault/" />
+    <exclude domain="file" path="rightkit-credentials/" />
+</full-backup-content>
