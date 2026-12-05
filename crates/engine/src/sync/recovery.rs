@@ -395,10 +395,9 @@ pub fn password_changed(host: &SyncHost) {
         return;
     };
     // Best effort: a state file that cannot be written leaves the generation as it was.
-    update(host, &account, |s| {
+    let _ = update(host, &account, |s| {
         s.generation = s.highest().saturating_add(1);
-    })
-    .ok();
+    });
 }
 
 /// `vault.recovery.kit {reveal?}`: the Emergency Kit's contents. The Secret Key leaves only when `reveal` is true, one
@@ -536,12 +535,12 @@ fn issue(host: &Arc<SyncHost>, kind: Issue) -> JobResult<Value> {
         Err(error) => {
             // Only an answer that never came leaves the worker's state unknown; a refusal changed nothing.
             if error.code != UNSURE {
-                update(host, &facts.account, |s| {
+                // Best effort: if the state file cannot be written the pending marker stays and is retried.
+                let _ = update(host, &facts.account, |s| {
                     if s.pending == Some(chosen) {
                         s.pending = None;
                     }
-                })
-                .ok();
+                });
             }
             Err(error)
         }
