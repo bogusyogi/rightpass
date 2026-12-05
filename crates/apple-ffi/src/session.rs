@@ -510,7 +510,7 @@ mod tests {
         assert_eq!(at(&value, "/passkeys").as_array().map(Vec::len), Some(2));
         let fillable: Vec<bool> = at(&value, "/passkeys")
             .as_array()
-            .map(|list| list.iter().map(|p| *at(&p, "/fillable") == true).collect())
+            .map(|list| list.iter().map(|p| *at(p, "/fillable") == true).collect())
             .unwrap_or_default();
         assert_eq!(fillable.iter().filter(|b| **b).count(), 1);
         Ok(())
