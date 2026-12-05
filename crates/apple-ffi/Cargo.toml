@@ -37,6 +37,7 @@ zeroize = "1.9"
 # scanner exception, because `forbid` cannot be lifted for one module.
 [lints.rust]
 unused_must_use = "deny"
+unsafe_op_in_unsafe_fn = "deny"
 
 [lints.clippy]
 allow_attributes = "deny"

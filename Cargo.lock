@@ -3743,12 +3743,12 @@ dependencies = [
 
 [[package]]
 name = "rightkit-android"
-version = "0.2.0"
+version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a1dc32a1486f27fb03f53c490a878ef88b841195d3ee90fd9ed1c62204e02fc"
+checksum = "d83750bf505237536382beb5eb9e19ae86502487b289ead3de59e7015b41dcfd"
 dependencies = [
  "jni 0.22.4",
- "rightkit-credentials 0.2.1",
+ "rightkit-credentials",
  "thiserror 2.0.21",
  "uniffi",
 ]
@@ -3856,21 +3856,6 @@ dependencies = [
 
 [[package]]
 name = "rightkit-credentials"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8c4197e38de40fc9c581e1cf918230a6b2fb3cc0f2b88a84010fda6cc3c2f2b"
-dependencies = [
- "getrandom 0.4.3",
- "secret-service",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "windows-sys 0.61.2",
- "zeroize",
-]
-
-[[package]]
-name = "rightkit-credentials"
 version = "0.5.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b1960311df964367a0af43f446955f92f71133f43c2fe7bd1b6cde3f921d6b44"
@@ -3947,7 +3932,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bad205329397658176d43ef12f4b82ae7069013de90a3f420b0b4804577fac80"
 dependencies = [
  "getrandom 0.4.3",
- "rightkit-credentials 0.5.12",
+ "rightkit-credentials",
  "rightkit-license",
  "rightkit-logs",
  "serde_json",
@@ -4035,7 +4020,7 @@ checksum = "507b3b3351e3c65ac47624d0c72ba460a6eb5ab07180a64c7dffe76e76f4f2a8"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
- "rightkit-credentials 0.5.12",
+ "rightkit-credentials",
  "rightkit-http",
  "serde",
  "serde_json",
@@ -4117,7 +4102,7 @@ dependencies = [
  "chacha20poly1305",
  "getrandom 0.4.3",
  "hkdf",
- "rightkit-credentials 0.5.12",
+ "rightkit-credentials",
  "rightkit-daemon",
  "rightkit-fs",
  "rightkit-job-queue",
@@ -4307,7 +4292,7 @@ dependencies = [
  "rightkit-child-process",
  "rightkit-control",
  "rightkit-crash",
- "rightkit-credentials 0.5.12",
+ "rightkit-credentials",
  "rightkit-daemon",
  "rightkit-device",
  "rightkit-fs",
@@ -4376,7 +4361,7 @@ dependencies = [
  "psl",
  "rightkit-agent-tools",
  "rightkit-crash",
- "rightkit-credentials 0.5.12",
+ "rightkit-credentials",
  "rightkit-daemon",
  "rightkit-db",
  "rightkit-fs",

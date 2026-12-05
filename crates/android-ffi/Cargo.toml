@@ -16,7 +16,7 @@ crate-type = ["cdylib", "rlib"]
 # The Android bridge (W2-05 reuses it instead of its own JNI context capture): `RightKit.init` captures the JavaVM, the
 # application Context and the app-private paths, and `handle()` hands the files directory to this crate. Its exported JNI
 # symbol is re-exported from `src/jni_boundary.rs` so the linker keeps it in this cdylib.
-rightkit-android = "=0.2.0"
+rightkit-android = "=0.3.5"
 # The passkey core (origin, relying-party and public-suffix checks, exact authenticator data, truthful flags).
 rightkit-passkeys = "=0.2.0"
 # The vault file, the credential matcher (`AppId`, `decide_app`, `WebBinding`, the phishing corpus). `root-key` is the
@@ -43,8 +43,10 @@ psl = "2"
 # scanner exception, because `forbid` cannot be lifted for one module.
 [lints.rust]
 unused_must_use = "deny"
+unsafe_op_in_unsafe_fn = "deny"
 
 [lints.clippy]
+undocumented_unsafe_blocks = "deny"
 allow_attributes = "deny"
 let_underscore_must_use = "deny"
 let_underscore_future = "deny"
