@@ -138,21 +138,28 @@ unsafe fn bounded<'a>(ptr: *const u8, len: u32, max: usize) -> Result<&'a [u8], 
     if ptr.is_null() || len == 0 || len > max {
         return Err(Refusal::Malformed);
     }
-    Ok(core::slice::from_raw_parts(ptr, len))
+    // SAFETY: `ptr` is non-null and the caller guarantees `len` readable bytes for the call's duration.
+    Ok(unsafe { core::slice::from_raw_parts(ptr, len) })
 }
 
 /// SAFETY: `request` is a valid `OperationRequest` for the duration of the call (checked non-null by the caller).
 unsafe fn read_operation(request: &OperationRequest) -> Result<Operation, Refusal> {
-    let encoded = bounded(
-        request.pb_encoded_request,
-        request.cb_encoded_request,
-        MAX_REQUEST_BYTES,
-    )?;
-    let signature = bounded(
-        request.pb_request_signature,
-        request.cb_request_signature,
-        MAX_SIGNATURE_BYTES,
-    )?;
+    // SAFETY: the OS owns the request buffers, `cb_encoded_request` bytes at `pb_encoded_request`, for the call.
+    let encoded = unsafe {
+        bounded(
+            request.pb_encoded_request,
+            request.cb_encoded_request,
+            MAX_REQUEST_BYTES,
+        )
+    }?;
+    // SAFETY: as above, for the signature buffer.
+    let signature = unsafe {
+        bounded(
+            request.pb_request_signature,
+            request.cb_request_signature,
+            MAX_SIGNATURE_BYTES,
+        )
+    }?;
     Ok(Operation {
         window: request.hwnd as isize,
         transaction: guid_bytes(&request.transaction_id),
@@ -167,13 +174,18 @@ unsafe fn read_operation(request: &OperationRequest) -> Result<Operation, Refusa
 /// SAFETY: `response` is a valid, writable `OperationResponse`.
 unsafe fn publish(response: *mut OperationResponse, bytes: &[u8]) -> Result<(), Refusal> {
     let len = u32::try_from(bytes.len()).map_err(|_| Refusal::EngineRefused)?;
-    let buffer = CoTaskMemAlloc(bytes.len()).cast::<u8>();
+    // SAFETY: CoTaskMemAlloc has no preconditions; a null result is checked below.
+    let buffer = unsafe { CoTaskMemAlloc(bytes.len()) }.cast::<u8>();
     if buffer.is_null() {
         return Err(Refusal::EngineRefused);
     }
-    core::ptr::copy_nonoverlapping(bytes.as_ptr(), buffer, bytes.len());
-    (*response).cb_encoded_response = len;
-    (*response).pb_encoded_response = buffer;
+    // SAFETY: `buffer` is a fresh allocation of `bytes.len()` bytes, so it cannot overlap `bytes`, and the caller
+    // guarantees `response` is valid and writable.
+    unsafe {
+        core::ptr::copy_nonoverlapping(bytes.as_ptr(), buffer, bytes.len());
+        (*response).cb_encoded_response = len;
+        (*response).pb_encoded_response = buffer;
+    }
     Ok(())
 }
 
@@ -188,11 +200,15 @@ unsafe fn run(
         return HRESULT(E_INVALIDARG);
     }
     // The OS must never see a half-filled response, whatever happens next.
-    (*response).cb_encoded_response = 0;
-    (*response).pb_encoded_response = core::ptr::null_mut();
+    // SAFETY: `response` is non-null and the caller guarantees it is the OS's writable response.
+    unsafe {
+        (*response).cb_encoded_response = 0;
+        (*response).pb_encoded_response = core::ptr::null_mut();
+    }
 
     let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Vec<u8>, Refusal> {
-        let op = read_operation(&*request)?;
+        // SAFETY: `request` is non-null and the caller guarantees it is the OS's valid request for the call.
+        let op = unsafe { read_operation(&*request) }?;
         // Registered before anything slow, so a cancel can reach this operation at any later point.
         let flight = shared.registry.begin(op.transaction)?;
         match kind {
@@ -201,7 +217,8 @@ unsafe fn run(
         }
     }));
     match outcome {
-        Ok(Ok(bytes)) => match publish(response, &bytes) {
+        // SAFETY: `response` is non-null and the caller guarantees it is valid and writable.
+        Ok(Ok(bytes)) => match unsafe { publish(response, &bytes) } {
             Ok(()) => S_OK,
             Err(refusal) => HRESULT(refusal.hresult()),
         },
@@ -236,7 +253,8 @@ impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
         request: *const OperationRequest,
         response: *mut OperationResponse,
     ) -> HRESULT {
-        run(&self.shared, Kind::Make, request, response)
+        // SAFETY: `request` and `response` are the pointers the OS passed to this COM method.
+        unsafe { run(&self.shared, Kind::Make, request, response) }
     }
 
     unsafe fn get_assertion(
@@ -244,7 +262,8 @@ impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
         request: *const OperationRequest,
         response: *mut OperationResponse,
     ) -> HRESULT {
-        run(&self.shared, Kind::Get, request, response)
+        // SAFETY: `request` and `response` are the pointers the OS passed to this COM method.
+        unsafe { run(&self.shared, Kind::Get, request, response) }
     }
 
     unsafe fn cancel_operation(&self, request: *const CancelRequest) -> HRESULT {
@@ -253,11 +272,9 @@ impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
         }
         // An id that is not in flight is `NTE_NOT_FOUND`, as in the Microsoft sample: the operation may just have
         // finished, and the OS needs no more than that.
-        if self
-            .shared
-            .registry
-            .cancel(&guid_bytes(&(*request).transaction_id))
-        {
+        // SAFETY: `request` is non-null and is the OS's valid cancel request for the call.
+        let transaction = guid_bytes(unsafe { &(*request).transaction_id });
+        if self.shared.registry.cancel(&transaction) {
             S_OK
         } else {
             HRESULT(NTE_NOT_FOUND)
@@ -272,7 +289,8 @@ impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
             ceremony::vault_unlocked(self.shared.deps.engine.as_ref())
         }))
         .unwrap_or(false);
-        *status = i32::from(unlocked);
+        // SAFETY: `status` is non-null and is the OS's writable out parameter.
+        unsafe { *status = i32::from(unlocked) };
         S_OK
     }
 }

@@ -47,4 +47,4 @@ The engine counts every agent connection that has completed `vault.agent.hello`,
 
 * Engine: `crates/engine/src/browser.rs` (session tracking and the `vault.browser.lockdown` endpoint, on its own local service), constants in `crates/protocol/src/lib.rs` (`BROWSER_*`).
 * Extension: `extension/` (`lockdown.ts` the state machine, `background.ts` the checks).
-* Host: `rightkit-vault-native-host` needs a `lockdown` method (see `extension/README.md`). Until it has one, the extension fails closed and does nothing.
+* Host: `rightkit-vault-native-host` 0.1.1 answers `lockdown` from the upstream its manifests name (see `extension/README.md`); any failure reads as locked.

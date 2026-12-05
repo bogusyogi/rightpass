@@ -131,9 +131,11 @@ unsafe fn resolve<F: Copy>(module: HMODULE, name: PCSTR) -> Option<F> {
     if core::mem::size_of::<F>() != core::mem::size_of::<usize>() {
         return None;
     }
-    let found = GetProcAddress(module, name)?;
+    // SAFETY: `module` is a loaded module handle and `name` a NUL-terminated export name.
+    let found = unsafe { GetProcAddress(module, name) }?;
     let address = found as usize;
-    Some(core::mem::transmute_copy::<usize, F>(&address))
+    // SAFETY: `F` is pointer-sized (checked above) and the caller guarantees it matches the export's signature.
+    Some(unsafe { core::mem::transmute_copy::<usize, F>(&address) })
 }
 
 fn load() -> Api {
