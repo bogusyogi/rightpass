@@ -13,6 +13,7 @@ use std::sync::{mpsc, Arc};
 
 mod agents;
 mod owner;
+mod passkey;
 mod ssh;
 mod sync;
 
@@ -268,8 +269,17 @@ fn main() {
         // wraps the window's command set below with the window-only `vault.sync.*` methods.
         let sync = sync::SyncHost::new(&vault_file(&data), &data)
             .unwrap_or_else(|e| exit_with("sync_start", &e, 1));
-        let broker = start_broker(&data, sync.hook(agent.hook(Some(ssh.wake()))))
-            .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
+        // The Windows passkey provider's endpoint (W2-03) wraps the hook outermost: it takes the vault handle from
+        // `attach_vault` and forwards everything else. Its service starts once the broker has the vault.
+        let passkeys = passkey::PasskeyHost::new();
+        let broker = start_broker(
+            &data,
+            passkeys.hook(sync.hook(agent.hook(Some(ssh.wake())))),
+        )
+        .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
+        let passkey_service = app_suite()
+            .and_then(|suite| passkeys.start(&suite))
+            .unwrap_or_else(|e| exit_with("passkey_start", &e, 1));
         watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
         let dispatcher = dispatcher(&data, Some(sync.commands(broker.command_set())))
             .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
@@ -283,6 +293,7 @@ fn main() {
         let locked = broker.lock_now();
         // `exit` runs no destructors: remove the SSH sockets and close their connections first.
         ssh.shutdown();
+        passkey_service.shutdown();
         std::process::exit(if served.is_ok() && locked.is_ok() {
             0
         } else {

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RightPass Windows passkey provider (W2-03): the MSIX manifest, with the plugin registration in it.
+
+  Status: a template. RightPass ships an NSIS installer today (src-tauri/tauri.conf.json, bundle.targets); there is no MSIX
+  project yet. The provider only works when it runs with the package identity of an MSIX that declares its COM server, so
+  this file is what that package's AppxManifest.xml must contain. When the MSIX packaging exists, merge the parts marked
+  FRAGMENT into its manifest (namespaces, Dependencies, the two extensions, the capability) and keep the rest.
+
+  Tokens (@LIKE_THIS@) are values this repository cannot know. Replace each one when the package is built:
+    @MSIX_IDENTITY_NAME@             Identity/Name, for example Publisher.RightPass. Letters, digits, dot and dash.
+    @MSIX_PUBLISHER@                 Identity/Publisher. Must equal the subject of the certificate that signs the package,
+                                     character for character, for example CN=Example Publisher, O=Example, C=US.
+    @MSIX_VERSION@                   Four-part version, for example 0.1.0.0. The last part must be 0 for the Store.
+    @MSIX_PUBLISHER_DISPLAY_NAME@    The publisher name Windows shows.
+    @MSIX_ASSET_*@                   Image files inside the package (logos and tiles). Product assets, not code.
+
+  The COM class id below is NOT a token. It is the one in code (rightpass_win_passkey::CLSID_TEXT, the registration call
+  and CoRegisterClassObject all use it) and the three must stay equal.
+
+  The provider executable starts the COM server when the OS runs it with -PluginActivated. The engine
+  (rightpass-engine.exe) must sit in the same folder of the package: the provider only talks to an engine that is its
+  sibling, and the engine only answers the provider that is its sibling.
+
+  Sources: the shape of the comServer extension and the runFullTrust capability is the manifest of Microsoft's
+  PasskeyManager sample (microsoft/Windows-classic-samples, Samples/PasskeyManager/cpp/Package.appxmanifest). The
+  app execution alias is not in that sample; it is the documented windows.appExecutionAlias extension, there so that
+  `rightpass-passkey-provider` with its register switch can be run from a terminal with the package identity the registration call needs.
+  Nothing here has been packaged, signed or installed.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  IgnorableNamespaces="uap uap3 rescap com desktop">
+
+  <Identity
+    Name="@MSIX_IDENTITY_NAME@"
+    Publisher="@MSIX_PUBLISHER@"
+    Version="@MSIX_VERSION@" />
+
+  <Properties>
+    <DisplayName>RightPass</DisplayName>
+    <PublisherDisplayName>@MSIX_PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Logo>@MSIX_ASSET_STORE_LOGO@</Logo>
+  </Properties>
+
+  <!-- FRAGMENT: the plugin API is on Windows 11 24H2 and 25H2 builds from 26100.6725 and 26200.6725 (the sample's README). -->
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.26100.6725" MaxVersionTested="10.0.26100.6725" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application
+      Id="RightPassPasskeyProvider"
+      Executable="rightpass-passkey-provider.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="RightPass passkey provider"
+        Description="Saves and uses RightPass passkeys through Windows."
+        BackgroundColor="transparent"
+        Square150x150Logo="@MSIX_ASSET_SQUARE150@"
+        Square44x44Logo="@MSIX_ASSET_SQUARE44@" />
+      <Extensions>
+
+        <!-- FRAGMENT: the COM server the OS activates for passkey requests. The class id is the plugin's CLSID. -->
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer
+              Executable="rightpass-passkey-provider.exe"
+              Arguments="-PluginActivated"
+              DisplayName="RightPass passkey provider">
+              <com:Class Id="7c3e9a52-5b1d-4f0e-9a64-3d2b8e1f6c07" DisplayName="RightPass passkey provider" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+
+        <!-- FRAGMENT: lets the provider's register, unregister and status switches run from a terminal with the
+             package identity. Without package identity the registration call fails. -->
+        <uap3:Extension
+          Category="windows.appExecutionAlias"
+          Executable="rightpass-passkey-provider.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="rightpass-passkey-provider.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <!-- FRAGMENT: the provider and the engine are full-trust desktop programs inside the package. -->
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

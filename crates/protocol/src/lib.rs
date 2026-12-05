@@ -26,6 +26,31 @@ pub const VAULT_CLI_APP: &str = "rp";
 /// The `hello` app label of the agent endpoint (`rp-mcp`): the nine `vault.agent.*` agent methods and nothing else.
 pub const VAULT_AGENT_APP: &str = "rp-agent";
 
+/// The service name of the Windows passkey provider's endpoint. It is a second local service of the engine, apart from
+/// the vault broker: the broker's method lists are fixed by the vault crate (window, CLI and agent), and a passkey
+/// provider belongs on none of them, so it has a table and an allowlist of its own.
+pub const PASSKEY_SERVICE: &str = "rightpass-passkey";
+/// The `hello` app label of the Windows passkey provider: the four `vault.passkey.*` methods and nothing else.
+pub const PASSKEY_APP: &str = "rp-passkey";
+/// The file stem of the provider executable installed beside the engine. The engine identifies the process on the
+/// other end of every call as this executable before it answers.
+pub const PASSKEY_PROVIDER_NAME: &str = "rightpass-passkey-provider";
+/// Whether the vault is unlocked: `{unlocked: bool}`. No credential data.
+pub const PASSKEY_METHOD_STATUS: &str = "vault.passkey.status";
+/// The passkeys of one relying party: names and credential ids only, no key material and no user handle.
+pub const PASSKEY_METHOD_LIST: &str = "vault.passkey.list";
+/// Creates and stores a passkey, then returns its authenticator data. Needs `user_proof = "verification"`.
+pub const PASSKEY_METHOD_CREATE: &str = "vault.passkey.create";
+/// Signs an assertion with a stored passkey. Needs `user_proof = "verification"`.
+pub const PASSKEY_METHOD_GET: &str = "vault.passkey.get";
+/// Everything the passkey endpoint serves. Never on the vault broker's window, CLI or agent lists.
+pub const PASSKEY_METHODS: &[&str] = &[
+    PASSKEY_METHOD_STATUS,
+    PASSKEY_METHOD_LIST,
+    PASSKEY_METHOD_CREATE,
+    PASSKEY_METHOD_GET,
+];
+
 /// The release-or-test decision, made once per process. Every binary of the app reaches it before it opens a
 /// store, a log or a credential (`app_data_root` calls it). Every build decides "release": the real
 /// per-user roots, with no override read from the environment (QA runs on the real data under rightkit-qa's snapshot and restore).

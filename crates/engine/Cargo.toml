@@ -65,6 +65,13 @@ rightkit-vault-agent = "=0.1.0"
 rightkit-vault-ssh = "=0.1.0"
 # rightkit-vault-connectors: the connector gateway and its HTTP transport, handed to the agent module.
 rightkit-vault-connectors = "=0.1.0"
+# The Windows passkey provider's endpoint (W2-03, `passkey.rs`): the passkey core runs here, in the one process that holds the
+# vault keys. 0.2.0 is the platform-neutral core (origin, relying-party and public-suffix checks, exact authenticator data and
+# flags); not yet in Cargo.lock, which the integration owner refreshes.
+rightkit-passkeys = "=0.2.0"
+# The public suffix list the passkey core asks its host for: the list compiled into the crate (ICANN and private sections).
+psl = "2"
+base64ct = { version = "1.8", features = ["alloc"] }
 serde_json = "1"
 
 [lints]

@@ -1,0 +1,327 @@
+//! The COM surface: `IPluginAuthenticator` (as the OS calls it), its class factory, and the bookkeeping that lets the
+//! out-of-process server exit when nothing uses it.
+//!
+//! The interface is declared from `pluginauthenticator.h` of Windows SDK 10.0.26100.0: IID
+//! `d26bcf6f-b54c-43ff-9f06-d5bf148625f7`, methods in vtable order `MakeCredential`, `GetAssertion`, `CancelOperation`,
+//! `GetLockStatus` (after the three `IUnknown` slots). `MakeCredential` and `GetAssertion` take a
+//! `PCWEBAUTHN_PLUGIN_OPERATION_REQUEST` and a `PWEBAUTHN_PLUGIN_OPERATION_RESPONSE` the caller owns (`[retval][out]`,
+//! one level of pointer, not a pointer to a pointer). `GetLockStatus` writes a `PLUGIN_LOCK_STATUS` (`PluginLocked = 0`,
+//! `PluginUnlocked = 1`). The header also declares an `EXPERIMENTAL_IPluginAuthenticator` (a different IID, three
+//! methods, no request type); this crate implements only the final one.
+//!
+//! Every method catches panics: unwinding across the COM boundary is undefined behaviour.
+
+use core::ffi::c_void;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
+
+use windows::core::{implement, interface, IUnknown, Interface, Ref, BOOL, GUID, HRESULT};
+use windows::Win32::Foundation::{CLASS_E_NOAGGREGATION, E_POINTER, S_OK};
+use windows::Win32::System::Com::{CoTaskMemAlloc, IClassFactory, IClassFactory_Impl};
+
+use crate::ceremony::{
+    self, Deps, Operation, Refusal, Registry, E_FAIL, E_INVALIDARG, NTE_NOT_FOUND,
+};
+use crate::request::MAX_REQUEST_BYTES;
+use crate::verify::MAX_SIGNATURE_BYTES;
+use crate::win::ffi::{CancelRequest, OperationRequest, OperationResponse};
+
+#[interface("d26bcf6f-b54c-43ff-9f06-d5bf148625f7")]
+pub unsafe trait IPluginAuthenticator: IUnknown {
+    unsafe fn MakeCredential(
+        &self,
+        request: *const OperationRequest,
+        response: *mut OperationResponse,
+    ) -> HRESULT;
+    unsafe fn GetAssertion(
+        &self,
+        request: *const OperationRequest,
+        response: *mut OperationResponse,
+    ) -> HRESULT;
+    unsafe fn CancelOperation(&self, request: *const CancelRequest) -> HRESULT;
+    /// `PLUGIN_LOCK_STATUS`: 0 locked, 1 unlocked.
+    unsafe fn GetLockStatus(&self, status: *mut i32) -> HRESULT;
+}
+
+/// How many plugin objects and server locks are alive, so the process can leave when both are zero.
+pub struct Activity {
+    state: Mutex<ActivityState>,
+    changed: Condvar,
+}
+
+struct ActivityState {
+    objects: usize,
+    locks: usize,
+    last_change: Instant,
+}
+
+impl Activity {
+    pub fn new() -> Self {
+        Activity {
+            state: Mutex::new(ActivityState {
+                objects: 0,
+                locks: 0,
+                last_change: Instant::now(),
+            }),
+            changed: Condvar::new(),
+        }
+    }
+
+    fn update(&self, apply: impl FnOnce(&mut ActivityState)) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        apply(&mut state);
+        state.last_change = Instant::now();
+        self.changed.notify_all();
+    }
+
+    /// Blocks until no object and no lock has existed for `idle`. The server then exits and COM starts it again on the
+    /// next activation. Waits on a condition variable; there is no polling and no sleep.
+    pub fn wait_until_idle(&self, idle: Duration) {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            let quiet = state.objects == 0 && state.locks == 0;
+            let waited = state.last_change.elapsed();
+            if quiet && waited >= idle {
+                return;
+            }
+            let wait = if quiet {
+                idle.saturating_sub(waited)
+            } else {
+                idle
+            };
+            let (guard, _timeout) = self
+                .changed
+                .wait_timeout(state, wait.max(Duration::from_millis(1)))
+                .unwrap_or_else(|e| e.into_inner());
+            state = guard;
+        }
+    }
+}
+
+impl Default for Activity {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// What every COM object of the server shares.
+pub struct Shared {
+    pub deps: Deps,
+    pub registry: Arc<Registry>,
+    pub activity: Activity,
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Make,
+    Get,
+}
+
+/// The GUID's bytes in canonical (textual) order. Used for both the operation and its cancel, so they match.
+pub fn guid_bytes(guid: &GUID) -> [u8; 16] {
+    guid.to_u128().to_be_bytes()
+}
+
+/// A byte range from the OS, bounded and non-empty, as a slice.
+///
+/// SAFETY: the caller guarantees that a non-null `ptr` points to `len` readable bytes for the call's duration (the
+/// OS owns the request buffers for the duration of the COM call).
+unsafe fn bounded<'a>(ptr: *const u8, len: u32, max: usize) -> Result<&'a [u8], Refusal> {
+    let len = usize::try_from(len).map_err(|_| Refusal::Malformed)?;
+    if ptr.is_null() || len == 0 || len > max {
+        return Err(Refusal::Malformed);
+    }
+    Ok(core::slice::from_raw_parts(ptr, len))
+}
+
+/// SAFETY: `request` is a valid `OperationRequest` for the duration of the call (checked non-null by the caller).
+unsafe fn read_operation(request: &OperationRequest) -> Result<Operation, Refusal> {
+    let encoded = bounded(
+        request.pb_encoded_request,
+        request.cb_encoded_request,
+        MAX_REQUEST_BYTES,
+    )?;
+    let signature = bounded(
+        request.pb_request_signature,
+        request.cb_request_signature,
+        MAX_SIGNATURE_BYTES,
+    )?;
+    Ok(Operation {
+        window: request.hwnd as isize,
+        transaction: guid_bytes(&request.transaction_id),
+        encoded_request: encoded.to_vec(),
+        request_signature: signature.to_vec(),
+    })
+}
+
+/// Copies `bytes` into a `CoTaskMemAlloc` buffer owned by the OS from here on (the Microsoft sample hands the OS a
+/// COM-allocated buffer the same way).
+///
+/// SAFETY: `response` is a valid, writable `OperationResponse`.
+unsafe fn publish(response: *mut OperationResponse, bytes: &[u8]) -> Result<(), Refusal> {
+    let len = u32::try_from(bytes.len()).map_err(|_| Refusal::EngineRefused)?;
+    let buffer = CoTaskMemAlloc(bytes.len()).cast::<u8>();
+    if buffer.is_null() {
+        return Err(Refusal::EngineRefused);
+    }
+    core::ptr::copy_nonoverlapping(bytes.as_ptr(), buffer, bytes.len());
+    (*response).cb_encoded_response = len;
+    (*response).pb_encoded_response = buffer;
+    Ok(())
+}
+
+/// SAFETY: `request` and `response` are the pointers the OS passed to the COM method.
+unsafe fn run(
+    shared: &Shared,
+    kind: Kind,
+    request: *const OperationRequest,
+    response: *mut OperationResponse,
+) -> HRESULT {
+    if request.is_null() || response.is_null() {
+        return HRESULT(E_INVALIDARG);
+    }
+    // The OS must never see a half-filled response, whatever happens next.
+    (*response).cb_encoded_response = 0;
+    (*response).pb_encoded_response = core::ptr::null_mut();
+
+    let outcome = catch_unwind(AssertUnwindSafe(|| -> Result<Vec<u8>, Refusal> {
+        let op = read_operation(&*request)?;
+        // Registered before anything slow, so a cancel can reach this operation at any later point.
+        let flight = shared.registry.begin(op.transaction)?;
+        match kind {
+            Kind::Make => ceremony::make_credential(&shared.deps, &op, &flight.token),
+            Kind::Get => ceremony::get_assertion(&shared.deps, &op, &flight.token),
+        }
+    }));
+    match outcome {
+        Ok(Ok(bytes)) => match publish(response, &bytes) {
+            Ok(()) => S_OK,
+            Err(refusal) => HRESULT(refusal.hresult()),
+        },
+        Ok(Err(refusal)) => HRESULT(refusal.hresult()),
+        Err(_) => HRESULT(E_FAIL),
+    }
+}
+
+#[implement(IPluginAuthenticator)]
+pub struct PluginAuthenticator {
+    shared: Arc<Shared>,
+}
+
+impl PluginAuthenticator {
+    pub fn new(shared: Arc<Shared>) -> Self {
+        shared.activity.update(|s| s.objects += 1);
+        PluginAuthenticator { shared }
+    }
+}
+
+impl Drop for PluginAuthenticator {
+    fn drop(&mut self) {
+        self.shared
+            .activity
+            .update(|s| s.objects = s.objects.saturating_sub(1));
+    }
+}
+
+impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
+    unsafe fn MakeCredential(
+        &self,
+        request: *const OperationRequest,
+        response: *mut OperationResponse,
+    ) -> HRESULT {
+        run(&self.shared, Kind::Make, request, response)
+    }
+
+    unsafe fn GetAssertion(
+        &self,
+        request: *const OperationRequest,
+        response: *mut OperationResponse,
+    ) -> HRESULT {
+        run(&self.shared, Kind::Get, request, response)
+    }
+
+    unsafe fn CancelOperation(&self, request: *const CancelRequest) -> HRESULT {
+        if request.is_null() {
+            return HRESULT(E_INVALIDARG);
+        }
+        // An id that is not in flight is `NTE_NOT_FOUND`, as in the Microsoft sample: the operation may just have
+        // finished, and the OS needs no more than that.
+        if self
+            .shared
+            .registry
+            .cancel(&guid_bytes(&(*request).transaction_id))
+        {
+            S_OK
+        } else {
+            HRESULT(NTE_NOT_FOUND)
+        }
+    }
+
+    unsafe fn GetLockStatus(&self, status: *mut i32) -> HRESULT {
+        if status.is_null() {
+            return HRESULT(E_INVALIDARG);
+        }
+        let unlocked = catch_unwind(AssertUnwindSafe(|| {
+            ceremony::vault_unlocked(self.shared.deps.engine.as_ref())
+        }))
+        .unwrap_or(false);
+        *status = i32::from(unlocked);
+        S_OK
+    }
+}
+
+#[implement(IClassFactory)]
+pub struct Factory {
+    shared: Arc<Shared>,
+    locks: AtomicUsize,
+}
+
+impl Factory {
+    pub fn new(shared: Arc<Shared>) -> Self {
+        Factory {
+            shared,
+            locks: AtomicUsize::new(0),
+        }
+    }
+}
+
+impl IClassFactory_Impl for Factory_Impl {
+    fn CreateInstance(
+        &self,
+        outer: Ref<'_, IUnknown>,
+        iid: *const GUID,
+        object: *mut *mut c_void,
+    ) -> windows::core::Result<()> {
+        if iid.is_null() || object.is_null() {
+            return Err(E_POINTER.into());
+        }
+        // SAFETY: `object` is the caller's out-pointer, checked non-null.
+        unsafe { *object = core::ptr::null_mut() };
+        // Aggregation is not supported.
+        if !outer.is_null() {
+            return Err(CLASS_E_NOAGGREGATION.into());
+        }
+        let unknown: IUnknown = PluginAuthenticator::new(Arc::clone(&self.shared)).into();
+        // SAFETY: valid IID and out-pointer; `query` adds the reference the caller receives, and `unknown` is
+        // dropped here, leaving exactly the caller's reference.
+        unsafe { unknown.query(iid, object) }.ok()
+    }
+
+    fn LockServer(&self, lock: BOOL) -> windows::core::Result<()> {
+        if lock.as_bool() {
+            self.locks.fetch_add(1, Ordering::SeqCst);
+            self.shared.activity.update(|s| s.locks += 1);
+        } else if self
+            .locks
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+            .is_ok()
+        {
+            self.shared
+                .activity
+                .update(|s| s.locks = s.locks.saturating_sub(1));
+        }
+        Ok(())
+    }
+}
