@@ -1,0 +1,21 @@
+[package]
+name = "rightpass-browser-host"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.0"
+publish = false
+
+# The browser native-messaging host shipped beside the engine (W2-06, W4-07). The executable name is the one the engine
+# admits for the extension label (protocol BROWSER_HOST_NAME); the frames, the allowlist, the vault calls and the
+# lockdown upstream are all rightkit-vault-native-host's library. This crate only supplies the RightPass layout.
+[[bin]]
+name = "rightkit-vault-native-host"
+path = "src/main.rs"
+
+[dependencies]
+rightpass-protocol = { path = "../protocol" }
+rightkit-vault-native-host = "=0.1.1"
+zeroize = "1.9"
+
+[lints]
+workspace = true

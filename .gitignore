@@ -1,0 +1,18 @@
+node_modules/
+dist/
+target/
+.cache/
+.right-release/
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+src-tauri/gen/
+.rightkit-qa-bin/
+.rightkit-qa-app-binary
+.rightkit-source-identity.json
+/dist-dev/
+
+# Web vault: generated wasm package (web/scripts/build-wasm.sh). The pin crate target dir is covered by target/ above.
+/web/pkg/
+
+# SwiftPM build and checkout cache
+apple/.build/

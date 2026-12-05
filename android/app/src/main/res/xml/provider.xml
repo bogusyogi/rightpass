@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Credential Manager provider capabilities (androidx.credentials, Android 14+). Passkeys and passwords only: no other
+     credential type is claimed. UNVERIFIED on a device: the capability names are from the Credential Manager provider
+     guide, https://developer.android.com/identity/sign-in/credential-provider -->
+<credential-provider xmlns:android="http://schemas.android.com/apk/res/android">
+    <capabilities>
+        <capability name="androidx.credentials.TYPE_PUBLIC_KEY_CREDENTIAL" />
+        <capability name="android.credentials.TYPE_PASSWORD_CREDENTIAL" />
+    </capabilities>
+</credential-provider>

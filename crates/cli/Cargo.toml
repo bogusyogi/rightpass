@@ -1,0 +1,26 @@
+[package]
+name = "rightpass-cli"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.0"
+publish = false
+
+[[bin]]
+name = "rp"
+path = "src/main.rs"
+
+[features]
+default = []
+
+[dependencies]
+# The engine's name and the suite the vault lives in (`app_suite`), shared with the engine.
+rightpass-protocol = { path = "../protocol" }
+# The CLI's side of the vault broker: `client::VaultClient` answers with the CLI output contract (`client::Outcome`).
+rightkit-password-vault = { version = "=0.2.3", features = ["client"] }
+# `HostExpectation` names the engine executable the OS must identify before any byte is sent. Same pin as the engine.
+rightkit-daemon = "=0.9.5"
+# Reads the `vault.list` answer to filter it for `--query`.
+serde_json = "1"
+
+[lints]
+workspace = true

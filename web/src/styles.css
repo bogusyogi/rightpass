@@ -1,0 +1,98 @@
+/* RightPass web. Plain bundled CSS (no inline styles, so style-src 'self' holds). Tokens follow the desktop app's
+   --rk-* names and brand colours; `pnpm run brand:sync` can generate src/brand.css from the brand file to replace the
+   fallbacks below once it is imported ahead of this file. */
+:root {
+  color-scheme: light dark;
+  --rk-brand: #2F6B57;
+  --rk-brand-dark: #8FB9A8;
+  --rk-accent: var(--rk-brand);
+  --rk-accent-soft: #DCEBE4;
+  --rk-plane: #ffffff;
+  --rk-elevated: #ffffff;
+  --rk-ink: #16211d;
+  --rk-ink-2: #46544e;
+  --rk-ink-3: #6b7873;
+  --rk-line: #d9e0dc;
+  --rk-fill: #f1f4f2;
+  --rk-fill-2: #e6ebe8;
+  --rk-focus: #2F6B57;
+  --rk-warn: #8a5a00;
+  --rk-bad: #a3262a;
+  --rk-bad-soft: #fbe6e6;
+  --rp-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rk-accent: var(--rk-brand-dark);
+    --rk-accent-soft: #223a31;
+    --rk-plane: #121715;
+    --rk-elevated: #1a211e;
+    --rk-ink: #e8eeeb;
+    --rk-ink-2: #b4c0ba;
+    --rk-ink-3: #8a9791;
+    --rk-line: #2b3631;
+    --rk-fill: #1f2723;
+    --rk-fill-2: #28322d;
+    --rk-focus: #8FB9A8;
+    --rk-warn: #e0b45c;
+    --rk-bad: #f08c8f;
+    --rk-bad-soft: #3a2224;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--rk-plane); color: var(--rk-ink); line-height: 1.45; }
+h1 { font-size: 1.35rem; margin: 0; }
+h2 { font-size: 1.1rem; margin: 0; }
+p { margin: 0; }
+input, select, textarea, button { font: inherit; color: inherit; }
+
+.rp-mono { font-family: var(--rp-mono); font-size: 0.92em; }
+.rp-muted { color: var(--rk-ink-2); }
+.rp-faint { color: var(--rk-ink-3); }
+.rp-small { font-size: 0.8rem; }
+.rp-break { overflow-wrap: anywhere; }
+.rp-grow { flex: 1 1 auto; min-width: 0; }
+.rp-block { display: block; }
+
+.rp-center { max-width: 32rem; margin: 0 auto; padding: 2rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.rp-stack { display: flex; flex-direction: column; gap: 0.85rem; }
+.rp-row-plain { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.rp-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.rp-check { display: flex; gap: 0.5rem; align-items: center; }
+.rp-panel { border: 1px solid var(--rk-line); border-radius: 14px; background: var(--rk-elevated); padding: 1rem; }
+.rp-detail { display: flex; flex-direction: column; gap: 0.2rem; }
+
+.rp-field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; }
+.rp-field input, .rp-field select, .rp-field textarea, .rp-search { padding: 0.55rem 0.7rem; border: 1px solid var(--rk-line); border-radius: 10px; background: var(--rk-plane); }
+.rp-search { width: 100%; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
+
+.rp-btn { padding: 0.5rem 0.9rem; border: 1px solid var(--rk-line); border-radius: 10px; background: var(--rk-fill); cursor: pointer; }
+.rp-btn:hover:not(:disabled) { background: var(--rk-fill-2); }
+.rp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.rp-btn[data-variant="primary"] { background: var(--rk-brand); border-color: var(--rk-brand); color: #fff; }
+.rp-btn[data-variant="ghost"] { background: transparent; border-color: transparent; color: var(--rk-accent); }
+.rp-btn[data-variant="danger"] { color: var(--rk-bad); }
+.rp-btn[aria-current="true"] { background: var(--rk-accent-soft); }
+
+.rp-notice { padding: 0.55rem 0.75rem; border-radius: 10px; background: var(--rk-accent-soft); color: var(--rk-ink); }
+.rp-notice[data-tone="bad"] { background: var(--rk-bad-soft); color: var(--rk-bad); }
+.rp-tag { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: var(--rk-accent-soft); color: var(--rk-accent); }
+
+.rp-app { display: flex; flex-direction: column; min-height: 100vh; }
+.rp-bar { display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--rk-line); background: var(--rk-elevated); }
+.rp-main { flex: 1; padding: 1rem; }
+.rp-split { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1rem; align-items: start; }
+.rp-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.rp-pane { min-width: 0; }
+.rp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rp-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 14px; border: 0; background: transparent; text-align: left; border-radius: 10px; cursor: pointer; }
+.rp-row:hover { background: var(--rk-fill); }
+.rp-row[aria-selected="true"] { background: var(--rk-accent-soft); }
+.rp-glyph { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--rk-fill-2); font-weight: 600; font-size: 13px; }
+.rp-empty { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.5rem 0.5rem; }
+
+@media (max-width: 720px) {
+  .rp-split { grid-template-columns: 1fr; }
+}

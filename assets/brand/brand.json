@@ -1,0 +1,12 @@
+{
+  "code": "rightpass",
+  "name": "RightPass",
+  "colors": {
+    "brand": "#2F6B57",
+    "brand-action": "#2F6B57",
+    "brand-action-hover": "#265846",
+    "brand-soft": "#DCEBE4",
+    "brand-ink": "#1F4A3C",
+    "brand-border": "#B5D2C6"
+  }
+}

@@ -1,0 +1,3 @@
+{
+  "cargoWorkspaces": [".","qa-e2e","web/wasm"]
+}

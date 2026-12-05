@@ -1,0 +1,24 @@
+[package]
+name = "rightpass-env"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.0"
+publish = false
+
+# The app's declared environment owner (rightkit-lint.json `owners`): the one crate that reads the process environment.
+# It keeps its own lint table, equal to the workspace table without `disallowed_methods`.
+[lints.rust]
+unused_must_use = "deny"
+unsafe_code = "forbid"
+
+[lints.clippy]
+allow_attributes = "deny"
+let_underscore_must_use = "deny"
+let_underscore_future = "deny"
+unused_result_ok = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"

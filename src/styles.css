@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "./brand.css";
+
+/* RightPass brand on the RightKit shell: celadon actions, ink text. Unlayered so it wins over the shell defaults. */
+:root {
+  color-scheme: light dark;
+  --rk-brand: #2F6B57;
+  --rk-brand-dark: #8FB9A8;
+  --rp-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+body { margin: 0; font-family: Inter, system-ui, sans-serif; }
+
+.rp-mono { font-family: var(--rp-mono); font-size: 0.92em; }
+.rp-muted { color: var(--rk-ink-2); }
+.rp-faint { color: var(--rk-ink-3); }
+.rp-line { border-color: var(--rk-line); }
+.rp-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 14px; border: 0; background: transparent; color: inherit; text-align: left; border-radius: 10px; cursor: pointer; }
+.rp-row:hover { background: var(--rk-fill); }
+.rp-row[aria-selected="true"] { background: var(--rk-accent-soft); }
+.rp-row:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
+.rp-glyph { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--rk-fill-2); font-weight: 600; font-size: 13px; }
+.rp-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: var(--rk-accent-soft); color: var(--rk-accent); }
+.rp-tag[data-tone="warn"] { background: var(--rk-warn-soft); color: var(--rk-warn); }
+.rp-tag[data-tone="bad"] { background: var(--rk-bad-soft); color: var(--rk-bad); }
+.rp-tag[data-tone="idle"] { background: var(--rk-fill-2); color: var(--rk-ink-2); }
+.rp-panel { border: 1px solid var(--rk-line); border-radius: 14px; background: var(--rk-elevated); }

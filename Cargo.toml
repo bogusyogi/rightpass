@@ -1,0 +1,27 @@
+# One Cargo workspace, one lockfile, one target tree (HeardRight/GenRight/ScrapeRight convention).
+# Profiles live HERE only (Cargo honours the root's profile) and are copied verbatim from
+# packages/release/templates/cargo-profiles.toml; the RightKit ownership scanner flags any deviation.
+[workspace]
+resolver = "2"
+members = ["src-tauri", "crates/protocol", "crates/engine", "crates/env", "crates/cli", "crates/mcp", "crates/win-passkey", "crates/workload-broker", "crates/apple-ffi", "crates/android-ffi", "crates/browser-host"]
+
+# One build output (GATE-CONTRACT GC-A07): every gate build uses [profile.release]; no other profile table.
+[profile.release]
+panic = "unwind"
+
+[workspace.lints.rust]
+unused_must_use = "deny"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+allow_attributes = "deny"
+let_underscore_must_use = "deny"
+let_underscore_future = "deny"
+unused_result_ok = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+disallowed_methods = "deny"

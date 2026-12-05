@@ -1,0 +1,11 @@
+# web/ is its own pnpm workspace root, like the desktop app: pnpm never walks up to the enclosing RightPass workspace, so
+# web/pnpm-lock.yaml is independent of the desktop lockfile. The lockfile must be generated once by an allowed install.
+packages:
+  - "."
+
+allowBuilds:
+  esbuild: true
+# Pin-by-exact-version is the RightKit rule; the release-age guard needs an explicit allowance for the one freshly
+# published @rightkit version this app pins. Keep equal to package.json.
+minimumReleaseAgeExclude:
+  - '@rightkit/theme@0.3.4'

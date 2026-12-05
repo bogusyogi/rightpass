@@ -1,0 +1,4 @@
+{
+  "owners": { "crates/env": ["disallowed_methods"], "qa-e2e/crates/env": ["disallowed_methods"] },
+  "ffi": ["crates/win-passkey", "crates/apple-ffi", "crates/android-ffi"]
+}

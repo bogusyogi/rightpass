@@ -1,0 +1,20 @@
+{
+  "name": "rightpass-extension",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "type": "module",
+  "description": "RightPass browser extension (MV3, Chromium and Firefox). No runtime dependencies, no remote code; tsc output only.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && node scripts/build.mjs",
+    "test": "node test/run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  }
+}

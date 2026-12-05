@@ -1,0 +1,3 @@
+<!-- TEMPLATE: keys to add to the iOS host app's Info.plist. -->
+<key>NSFaceIDUsageDescription</key>
+<string>RightPass uses Face ID to confirm it is you before it fills a password or signs in with a passkey.</string>

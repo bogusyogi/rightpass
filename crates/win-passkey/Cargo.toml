@@ -1,0 +1,67 @@
+[package]
+name = "rightpass-win-passkey"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.0"
+publish = false
+description = "RightPass Windows 11 passkey provider (W2-03): the out-of-process COM plugin authenticator the OS activates. It holds no vault key and no passkey: it verifies the OS request, has Windows verify the person, and asks the engine's passkey endpoint to create or sign."
+
+[lib]
+name = "rightpass_win_passkey"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rightpass-passkey-provider"
+path = "src/main.rs"
+
+[dependencies]
+# The endpoint's service name, app label and methods, and the engine's file name (shared with the engine).
+rightpass-protocol = { path = "../protocol" }
+# The same pin as the engine, the CLI and rp-mcp. `HostExpectation::sibling_executable` makes the OS identify the
+# engine executable before one byte is sent. The vault broker's own client (`rightkit_password_vault::client`) is
+# fixed to the CLI label and the CLI methods, so the provider uses the daemon client it is built on.
+rightkit-daemon = "=0.9.5"
+serde_json = "1"
+base64ct = { version = "1.8", features = ["alloc"] }
+sha2 = "0.11"
+
+[target.'cfg(windows)'.dependencies]
+# 0.62.2 is the version already in Cargo.lock. Its `Win32_Networking_WindowsWebServices` module has the WebAuthn client
+# functions but no `WebAuthNPlugin*` function, no `WEBAUTHN_PLUGIN_*` struct and no `IPluginAuthenticator` (grepped in
+# windows-0.62.2), so `src/win/ffi.rs` declares the plugin API by hand from webauthnplugin.h and pluginauthenticator.h
+# of Windows SDK 10.0.26100.0. COM, CNG and MessageBox come from the crate.
+windows = { version = "0.62.2", features = [
+  "Win32_Foundation",
+  "Win32_Security_Cryptography",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_UI_WindowsAndMessaging",
+] }
+# The `#[interface]` and `#[implement]` macros expand to paths under `windows_core`, so the crate must be a direct dependency.
+windows-core = "0.62.2"
+
+# This crate cannot take `[lints] workspace = true`: the workspace table sets `unsafe_code = "forbid"`, and a COM
+# server, CNG signature verification and a run-time bound plugin API need unsafe code. So the table is the workspace's
+# own, without that one line (the same way `crates/env` keeps a table of its own), and the unsafe code is confined
+# structurally rather than by an attribute: every module file outside `src/win` (and `main.rs`) opens with
+# `#![forbid(unsafe_code)]`, `lib.rs` holds only declarations, and `src/win` is the only place a SAFETY comment is needed. No lint is waived with `allow` or `expect` anywhere.
+# DECISION for the integration owner: the ownership scanner may insist on `workspace = true`; if so this crate needs a
+# scanner exception, because `forbid` cannot be lifted for one module.
+[lints.rust]
+unused_must_use = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+allow_attributes = "deny"
+let_underscore_must_use = "deny"
+let_underscore_future = "deny"
+unused_result_ok = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+disallowed_methods = "deny"
+indexing_slicing = "deny"
