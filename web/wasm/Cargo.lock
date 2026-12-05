@@ -417,9 +417,9 @@ dependencies = [
 
 [[package]]
 name = "rightkit-vault-sync"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04ea1fbe6ab835d66f5ba07251be3c122ba301a23c097e85d72878452a4be172"
+checksum = "7a9fa45a599550f99103d5fccbf70e049274174ac11baf835d3f156fd4d68732"
 dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",
@@ -436,9 +436,9 @@ dependencies = [
 
 [[package]]
 name = "rightkit-vault-wasm"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c175b86a7c91d5aa4701a9ff22386fcc0a98ed096064fd2da8c07df2042e9340"
+checksum = "29259dc2bfaa09c452cac0e45029dd52b20a80534e08eacb8de57ebd3326b90b"
 dependencies = [
  "chacha20poly1305",
  "data-encoding",
@@ -453,7 +453,6 @@ dependencies = [
  "sha1",
  "sha2",
  "wasm-bindgen",
- "x25519-dalek",
  "zeroize",
 ]
 
