@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Autofill service configuration. No settings activity yet: the person turns the service on under
+     Settings > Passwords, passkeys & accounts (the OS owns that screen). -->
+<autofill-service xmlns:android="http://schemas.android.com/apk/res/android" />

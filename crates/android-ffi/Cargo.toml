@@ -1,0 +1,59 @@
+[package]
+name = "rightpass-android-ffi"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.0"
+publish = false
+description = "RightPass Android provider core (W2-05): the Rust half of the Credential Manager provider and the Autofill service. It opens the vault file from app storage with a root key the Kotlin side released after BiometricPrompt, decides the calling app's binding, lists credential identities and signs passkey registrations and assertions through rightkit-passkeys."
+
+[lib]
+name = "rightpass_android_ffi"
+path = "src/lib.rs"
+# `cdylib` is the one library the app loads (`System.loadLibrary("rightpass_android_ffi")`); `rlib` is for host tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The Android bridge (W2-05 reuses it instead of its own JNI context capture): `RightKit.init` captures the JavaVM, the
+# application Context and the app-private paths, and `handle()` hands the files directory to this crate. Its exported JNI
+# symbol is re-exported from `src/jni_boundary.rs` so the linker keeps it in this cdylib.
+rightkit-android = "=0.2.0"
+# The passkey core (origin, relying-party and public-suffix checks, exact authenticator data, truthful flags).
+rightkit-passkeys = "=0.2.0"
+# The vault file, the credential matcher (`AppId`, `decide_app`, `WebBinding`, the phishing corpus). `root-key` is the
+# host-side unlock the Kotlin side feeds (the same feature the web vault uses).
+rightkit-password-vault = { version = "=0.2.2", features = ["root-key"] }
+# The exports of `src/jni_boundary.rs`. rightkit-android does not re-export it. DECISION for the integration owner: the
+# ownership fingerprint `android.cargo.jni` (advise) will flag this direct dependency; it is the app cdylib's own surface,
+# which rightkit-android's README says belongs here.
+jni = "0.22.4"
+serde_json = "1"
+base64ct = { version = "1.8", features = ["alloc"] }
+sha2 = "0.11"
+zeroize = "1.9"
+# The same public suffix list as the engine's passkey endpoint.
+psl = "2"
+
+# This crate cannot take `[lints] workspace = true`: the workspace table sets `unsafe_code = "forbid"`, and the JNI
+# exports need `#[no_mangle]`, which that lint counts as unsafe code. So the table is the workspace's own without that one
+# line (the same way `crates/win-passkey` does), and the unsafe-code ban is kept structurally: every module file except
+# `src/jni_boundary.rs` opens with `#![forbid(unsafe_code)]`, and `lib.rs` holds only declarations. The boundary module
+# contains no `unsafe` block at all (jni 0.22's `EnvUnowned::with_env` is the safe API); it is the only file with
+# `#[no_mangle]`. No lint is waived with `allow` or `expect` anywhere.
+# DECISION for the integration owner: the ownership scanner may insist on `workspace = true`; if so this crate needs a
+# scanner exception, because `forbid` cannot be lifted for one module.
+[lints.rust]
+unused_must_use = "deny"
+
+[lints.clippy]
+allow_attributes = "deny"
+let_underscore_must_use = "deny"
+let_underscore_future = "deny"
+unused_result_ok = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+disallowed_methods = "deny"
+indexing_slicing = "deny"

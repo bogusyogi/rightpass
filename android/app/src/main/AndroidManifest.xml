@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RightPass Android (W2-05): the Credential Manager provider and the Autofill service.
+
+  What is deliberately absent (gate A6, docs/pack-v2/08_Deterministic_Gates.md): no accessibility service, no
+  BIND_ACCESSIBILITY_SERVICE, no overlay permission, no usage-stats or package-query-all permission. Fill is by the two OS
+  services below and nothing else. `verifyNoAccessibilityService` in app/build.gradle.kts fails the build if that changes.
+
+  There is no launcher activity here: the main app (Compose UI, setup, enrolment of device unlock) is another work order
+  (W1-05) and adds its own activity to this manifest. Until then the services answer "RightPass is not set up".
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Fetching https://<relying party>/.well-known/assetlinks.json to verify a calling app. No other network use. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <application
+        android:name=".RightPassApplication"
+        android:label="@string/app_name"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        tools:targetApi="34">
+
+        <!-- Credential Manager provider (Android 14+). The system binds it with BIND_CREDENTIAL_PROVIDER_SERVICE, which only
+             the system holds. -->
+        <service
+            android:name=".provider.RightPassCredentialProviderService"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/provider_label"
+            android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE"
+            tools:targetApi="34">
+            <intent-filter>
+                <action android:name="android.service.credentials.CredentialProviderService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.credentials.provider"
+                android:resource="@xml/provider" />
+        </service>
+
+        <!-- Autofill service (passwords): Android 8+ and apps that have not adopted Credential Manager. -->
+        <service
+            android:name=".autofill.RightPassAutofillService"
+            android:exported="true"
+            android:label="@string/provider_label"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/autofill_service" />
+        </service>
+
+        <!-- The activities the system launches through the PendingIntents this app creates. Not exported: a PendingIntent
+             runs with the identity of the app that created it, so the system can start them and no other app can. UNVERIFIED
+             on Pixel, Samsung and one other OEM (android/README.md, test matrix). -->
+        <activity
+            android:name=".provider.UnlockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.RightPass.Prompt" />
+        <activity
+            android:name=".provider.GetCredentialActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.RightPass.Prompt" />
+        <activity
+            android:name=".provider.CreateCredentialActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.RightPass.Prompt" />
+        <activity
+            android:name=".autofill.AutofillAuthActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.RightPass.Prompt" />
+        <activity
+            android:name=".autofill.SaveLoginActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.RightPass.Prompt" />
+    </application>
+</manifest>
