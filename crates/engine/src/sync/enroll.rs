@@ -23,6 +23,8 @@ use sha2::{Digest, Sha256};
 use x25519_dalek::{PublicKey, StaticSecret};
 
 /// The vault file format the header carries (`VAULT_FORMAT` in `rightkit-vault-wasm`).
+/// The XChaCha20-Poly1305 nonce length of a wrapped key envelope (`n` in the vault header).
+const NONCE_LEN: usize = 24;
 const VAULT_FORMAT: &str = "rightkit-password-vault/2";
 /// The longest sealed bundle either side accepts (`MAX_BUNDLE_BYTES`).
 pub const MAX_BUNDLE_BYTES: usize = 64 * 1024;
@@ -176,7 +178,7 @@ impl Header {
     }
 
     /// Read the bundle's JSON form. Any key that is missing or extra refuses the whole header.
-    fn from_value(value: &Value) -> Option<Header> {
+    pub fn from_value(value: &Value) -> Option<Header> {
         let top = exactly(value, &["format", "vaultId", "kdf", "saltHex", "rootKey"])?;
         let kdf = exactly(top.get("kdf")?, &["memoryKib", "iterations", "lanes"])?;
         let root = exactly(top.get("rootKey")?, &["n", "c"])?;

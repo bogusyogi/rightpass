@@ -4189,6 +4189,7 @@ dependencies = [
  "base64ct",
  "ed25519-dalek",
  "getrandom 0.4.3",
+ "hkdf",
  "psl",
  "rightkit-agent-tools",
  "rightkit-crash",
