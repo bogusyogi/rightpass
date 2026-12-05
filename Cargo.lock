@@ -4173,6 +4173,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rightpass-apple-ffi"
+version = "0.1.0"
+dependencies = [
+ "base64ct",
+ "psl",
+ "rightkit-passkeys",
+ "rightkit-password-vault",
+ "serde",
+ "serde_json",
+ "zeroize",
+]
+
+[[package]]
 name = "rightpass-cli"
 version = "0.1.0"
 dependencies = [

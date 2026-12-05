@@ -16,7 +16,7 @@ pnpm build
 cargo build --locked --release -p rightpass-engine
 # Not shipped in the dev app yet, built so CI compiles them: the workload broker (W4-08) and the Windows passkey
 # provider (W2-03; a stub off Windows).
-cargo build --locked --release -p rightpass-workload-broker -p rightpass-win-passkey
+cargo build --locked --release -p rightpass-workload-broker -p rightpass-win-passkey -p rightpass-apple-ffi
 mkdir -p src-tauri/binaries
 cp "target/release/rightpass-engine$ext" "src-tauri/binaries/rightpass-engine-$host$ext"
 
