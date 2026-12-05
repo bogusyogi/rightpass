@@ -1,0 +1,55 @@
+[package]
+name = "rightpass-apple-ffi"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98.0"
+publish = false
+description = "RightPass Apple credential provider (W2-04): the minimal C ABI the iOS AutoFill extension links as a static library. Opens the sealed vault copy in the App Group with an already-unwrapped root key, lists AutoFill identities, fills a password after an exact-origin check, and signs a passkey assertion through rightkit-passkeys."
+
+[lib]
+name = "rightpass_apple_ffi"
+path = "src/lib.rs"
+# `staticlib` is what the Xcode extension target links (built for the aarch64-apple-ios target); `rlib` is for the unit
+# tests and for a type check on a development host.
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+# The same pins as the engine. The vault is opened with `root-key` only: no engine, broker or OS key store is linked
+# into the extension (an iOS extension has a small memory limit and no engine).
+rightkit-password-vault = { version = "=0.2.2", default-features = false, features = ["root-key"] }
+# The platform-neutral passkey core: origin and relying-party checks, exact authenticator data and flags, ES256 signing.
+rightkit-passkeys = "=0.2.0"
+# The public suffix list the passkey core asks its host for (the same list the engine uses).
+psl = "2"
+base64ct = { version = "1.8", features = ["alloc"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zeroize = "1.9"
+
+# This crate cannot take `[lints] workspace = true`: the workspace table sets `unsafe_code = "forbid"`, and a C ABI needs
+# unsafe code (raw pointers in, a buffer handed out). So the table is the workspace's own, without that one line (the
+# same way `crates/win-passkey` and `crates/env` keep a table of their own), and the unsafe code is confined
+# structurally: every module outside `src/ffi.rs` opens with `#![forbid(unsafe_code)]`, `lib.rs` holds only
+# declarations, and `src/ffi.rs` is the only place a SAFETY comment is needed. `undocumented_unsafe_blocks` and
+# `missing_safety_doc` make an unexplained unsafe block, or a public unsafe function without a `# Safety` section, an
+# error. No lint is waived with `allow` or `expect` anywhere.
+# DECISION for the integration owner: the ownership scanner may insist on `workspace = true`; if so this crate needs a
+# scanner exception, because `forbid` cannot be lifted for one module.
+[lints.rust]
+unused_must_use = "deny"
+
+[lints.clippy]
+allow_attributes = "deny"
+let_underscore_must_use = "deny"
+let_underscore_future = "deny"
+unused_result_ok = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+disallowed_methods = "deny"
+indexing_slicing = "deny"
+undocumented_unsafe_blocks = "deny"
+missing_safety_doc = "deny"
