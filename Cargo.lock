@@ -4156,6 +4156,7 @@ name = "rightpass-engine"
 version = "0.1.0"
 dependencies = [
  "chacha20poly1305",
+ "ed25519-dalek",
  "getrandom 0.4.3",
  "hkdf",
  "rightkit-agent-tools",
