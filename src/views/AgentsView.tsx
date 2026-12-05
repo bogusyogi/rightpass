@@ -3,9 +3,10 @@ import { Button, ConfirmDialog, DescriptionList, EmptyState, Notice, SectionTitl
 import { COPY } from "../copy";
 import { agents, type AgentPrincipal, type AgentReceipt, type ApprovalRequest } from "../lib/agents";
 import { useVaultGuard } from "../lib/session";
+import WorkloadsPanel from "./WorkloadsPanel";
 
 const T = COPY.agents;
-export type AgentsSection = "approvals" | "principals" | "activity";
+export type AgentsSection = "approvals" | "principals" | "workloads" | "activity";
 
 /** How often the pending list is read while this view is visible. */
 export const APPROVALS_POLL_MS = 3_000;
@@ -29,13 +30,14 @@ const leftText = (expiresAt: number, nowMs: number) => {
   return s <= 0 ? "Expired" : `In ${s >= 90 ? `${Math.round(s / 60)} min` : `${s} s`}`;
 };
 
-/** Approvals, paired agents and the activity list. Nothing here shows or asks for a secret. */
+/** Approvals, paired agents, enrolled workload machines and the activity list. Nothing here shows or asks for a secret. */
 export default function AgentsView({ section }: { section: AgentsSection }) {
   return (
     <div className="h-full overflow-y-auto p-6" data-testid={`agents-${section}`}>
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
         {section === "approvals" ? <Approvals /> : null}
         {section === "principals" ? <Principals /> : null}
+        {section === "workloads" ? <WorkloadsPanel /> : null}
         {section === "activity" ? <Activity /> : null}
       </div>
     </div>

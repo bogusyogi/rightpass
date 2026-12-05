@@ -72,6 +72,10 @@ rightkit-passkeys = "=0.2.0"
 # The public suffix list the passkey core asks its host for: the list compiled into the crate (ICANN and private sections).
 psl = "2"
 base64ct = { version = "1.8", features = ["alloc"] }
+# Workload enrollment (W4-08): the credential, the revocation list and the sealed shares, shared with the broker that runs on the
+# workload machine (crates/workload-broker). A path dependency: it is this workspace's own crate.
+rightpass-workload-broker = { path = "../workload-broker" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [lints]

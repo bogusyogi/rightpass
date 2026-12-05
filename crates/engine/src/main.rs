@@ -16,6 +16,7 @@ mod owner;
 mod passkey;
 mod ssh;
 mod sync;
+mod workload;
 
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_credentials::{Config, Namespace, Store};
@@ -269,20 +270,26 @@ fn main() {
         // wraps the window's command set below with the window-only `vault.sync.*` methods.
         let sync = sync::SyncHost::new(&vault_file(&data), &data)
             .unwrap_or_else(|e| exit_with("sync_start", &e, 1));
+        // Workload enrollment (W4-08) wraps the hook and the window's command set the same way: window-only methods.
+        let workload = workload::WorkloadHost::new(&data)
+            .unwrap_or_else(|e| exit_with("workload_start", &e, 1));
         // The Windows passkey provider's endpoint (W2-03) wraps the hook outermost: it takes the vault handle from
         // `attach_vault` and forwards everything else. Its service starts once the broker has the vault.
         let passkeys = passkey::PasskeyHost::new();
         let broker = start_broker(
             &data,
-            passkeys.hook(sync.hook(agent.hook(Some(ssh.wake())))),
+            passkeys.hook(workload.hook(sync.hook(agent.hook(Some(ssh.wake()))))),
         )
         .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
         let passkey_service = app_suite()
             .and_then(|suite| passkeys.start(&suite))
             .unwrap_or_else(|e| exit_with("passkey_start", &e, 1));
         watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
-        let dispatcher = dispatcher(&data, Some(sync.commands(broker.command_set())))
-            .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
+        let dispatcher = dispatcher(
+            &data,
+            Some(workload.commands(sync.commands(broker.command_set()))),
+        )
+        .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
         let served = serve(
             Arc::new(dispatcher),
             io::BufReader::new(io::stdin()),

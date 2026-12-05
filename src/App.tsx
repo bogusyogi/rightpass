@@ -35,6 +35,7 @@ function navFor(collections: readonly Collection[], items: readonly ItemSummary[
     { title: N.agents, items: [
       { id: "approvals", label: N.approvals, badge: count(pending) },
       { id: "principals", label: N.principals },
+      { id: "workloads", label: N.workloads },
       { id: "activity", label: N.activity },
     ] },
     { title: N.sync, items: [
