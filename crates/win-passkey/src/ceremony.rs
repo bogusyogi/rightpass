@@ -387,7 +387,7 @@ pub fn get_assertion(
     // The plugin does not trust the engine's filtering alone: with an allow list, a candidate outside it is dropped.
     let eligible: Vec<_> = candidates
         .into_iter()
-        .filter(|c| !req.allow_requested || req.allow.iter().any(|id| *id == c.credential_id))
+        .filter(|c| !req.allow_requested || req.allow.contains(&c.credential_id))
         .collect();
     let chosen = match eligible.as_slice() {
         [] => return Err(Refusal::NoCredential),

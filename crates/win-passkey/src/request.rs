@@ -131,10 +131,11 @@ fn credential_list(value: Option<&Value>) -> Result<(Vec<Vec<u8>>, usize), Reque
     Ok((out, items.len()))
 }
 
+/// The `rk`, `up` and `uv` options, each absent or a boolean.
+type Flags = (Option<bool>, Option<bool>, Option<bool>);
+
 /// `(rk, up, uv)` from an options map. A non-boolean option is malformed.
-fn options(
-    value: Option<&Value>,
-) -> Result<(Option<bool>, Option<bool>, Option<bool>), RequestError> {
+fn options(value: Option<&Value>) -> Result<Flags, RequestError> {
     let Some(value) = value else {
         return Ok((None, None, None));
     };

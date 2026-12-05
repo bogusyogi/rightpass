@@ -13,6 +13,7 @@
 
 use core::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::ptr::NonNull;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -30,21 +31,23 @@ use crate::request::MAX_REQUEST_BYTES;
 use crate::verify::MAX_SIGNATURE_BYTES;
 use crate::win::ffi::{CancelRequest, OperationRequest, OperationResponse};
 
+// Methods are snake_case: a COM vtable is matched by slot order, not by name, so the Rust names need not be the
+// header's `MakeCredential`, `GetAssertion`, `CancelOperation`, `GetLockStatus`.
 #[interface("d26bcf6f-b54c-43ff-9f06-d5bf148625f7")]
 pub unsafe trait IPluginAuthenticator: IUnknown {
-    unsafe fn MakeCredential(
+    unsafe fn make_credential(
         &self,
         request: *const OperationRequest,
         response: *mut OperationResponse,
     ) -> HRESULT;
-    unsafe fn GetAssertion(
+    unsafe fn get_assertion(
         &self,
         request: *const OperationRequest,
         response: *mut OperationResponse,
     ) -> HRESULT;
-    unsafe fn CancelOperation(&self, request: *const CancelRequest) -> HRESULT;
+    unsafe fn cancel_operation(&self, request: *const CancelRequest) -> HRESULT;
     /// `PLUGIN_LOCK_STATUS`: 0 locked, 1 unlocked.
-    unsafe fn GetLockStatus(&self, status: *mut i32) -> HRESULT;
+    unsafe fn get_lock_status(&self, status: *mut i32) -> HRESULT;
 }
 
 /// How many plugin objects and server locks are alive, so the process can leave when both are zero.
@@ -228,7 +231,7 @@ impl Drop for PluginAuthenticator {
 }
 
 impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
-    unsafe fn MakeCredential(
+    unsafe fn make_credential(
         &self,
         request: *const OperationRequest,
         response: *mut OperationResponse,
@@ -236,7 +239,7 @@ impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
         run(&self.shared, Kind::Make, request, response)
     }
 
-    unsafe fn GetAssertion(
+    unsafe fn get_assertion(
         &self,
         request: *const OperationRequest,
         response: *mut OperationResponse,
@@ -244,7 +247,7 @@ impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
         run(&self.shared, Kind::Get, request, response)
     }
 
-    unsafe fn CancelOperation(&self, request: *const CancelRequest) -> HRESULT {
+    unsafe fn cancel_operation(&self, request: *const CancelRequest) -> HRESULT {
         if request.is_null() {
             return HRESULT(E_INVALIDARG);
         }
@@ -261,7 +264,7 @@ impl IPluginAuthenticator_Impl for PluginAuthenticator_Impl {
         }
     }
 
-    unsafe fn GetLockStatus(&self, status: *mut i32) -> HRESULT {
+    unsafe fn get_lock_status(&self, status: *mut i32) -> HRESULT {
         if status.is_null() {
             return HRESULT(E_INVALIDARG);
         }
@@ -296,11 +299,11 @@ impl IClassFactory_Impl for Factory_Impl {
         iid: *const GUID,
         object: *mut *mut c_void,
     ) -> windows::core::Result<()> {
-        if iid.is_null() || object.is_null() {
+        let (Some(iid), Some(object)) = (NonNull::new(iid.cast_mut()), NonNull::new(object)) else {
             return Err(E_POINTER.into());
-        }
+        };
         // SAFETY: `object` is the caller's out-pointer, checked non-null.
-        unsafe { *object = core::ptr::null_mut() };
+        unsafe { object.as_ptr().write(core::ptr::null_mut()) };
         // Aggregation is not supported.
         if !outer.is_null() {
             return Err(CLASS_E_NOAGGREGATION.into());
@@ -308,7 +311,7 @@ impl IClassFactory_Impl for Factory_Impl {
         let unknown: IUnknown = PluginAuthenticator::new(Arc::clone(&self.shared)).into();
         // SAFETY: valid IID and out-pointer; `query` adds the reference the caller receives, and `unknown` is
         // dropped here, leaving exactly the caller's reference.
-        unsafe { unknown.query(iid, object) }.ok()
+        unsafe { unknown.query(iid.as_ptr(), object.as_ptr()) }.ok()
     }
 
     fn LockServer(&self, lock: BOOL) -> windows::core::Result<()> {

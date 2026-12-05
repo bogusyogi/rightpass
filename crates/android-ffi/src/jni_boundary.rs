@@ -36,7 +36,6 @@ use std::path::PathBuf;
 use jni::objects::{JByteArray, JClass, JObject, JString};
 use jni::sys::jint;
 use jni::{Env, EnvUnowned, Outcome};
-use rightkit_android::ContextHandle;
 use serde_json::Value;
 use zeroize::Zeroizing;
 
