@@ -1,0 +1,22 @@
+# Build pin for the web vault's wasm core (W3-09). This is not a RightPass crate and not a member of the root workspace:
+# it is its own workspace root, so the desktop workspace, its lockfile and its dependency audit never see it. It exists so
+# that this file plus Cargo.lock fix the exact rightkit-vault-wasm release and every transitive crate.
+# web/scripts/build-wasm.sh builds that package for wasm32-unknown-unknown and runs wasm-bindgen over the result.
+[workspace]
+resolver = "2"
+members = ["."]
+
+[package]
+name = "rightpass-web-wasm-pin"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# Exact pin. Moving to 0.1.1 is a reviewed change to this line and to Cargo.lock, nothing else.
+rightkit-vault-wasm = "=0.1.0"
+# Must equal the wasm-bindgen CLI version build-wasm.sh checks (WASM_BINDGEN_VERSION there) and the crate's own dependency.
+wasm-bindgen = "=0.2.130"
