@@ -475,6 +475,11 @@ mod tests {
         Session::open_from_bytes(&f.bytes, &f.root)
     }
 
+    /// A JSON value at a pointer path, or null: no indexing that could panic.
+    fn at<'a>(value: &'a serde_json::Value, path: &str) -> &'a serde_json::Value {
+        value.pointer(path).unwrap_or(&serde_json::Value::Null)
+    }
+
     #[test]
     fn a_key_of_the_wrong_length_or_value_opens_nothing() -> TestResult {
         let f = fixture()?;
@@ -500,12 +505,12 @@ mod tests {
         let text = String::from_utf8(json.clone())?;
         assert!(!text.contains(PASSWORD));
         let value: Value = serde_json::from_slice(&json)?;
-        assert_eq!(value["passwords"].as_array().map(Vec::len), Some(1));
-        assert_eq!(value["passwords"][0]["origins"][0], "https://example.com");
-        assert_eq!(value["passkeys"].as_array().map(Vec::len), Some(2));
-        let fillable: Vec<bool> = value["passkeys"]
+        assert_eq!(at(&value, "/passwords").as_array().map(Vec::len), Some(1));
+        assert_eq!(*at(&value, "/passwords/0/origins/0"), "https://example.com");
+        assert_eq!(at(&value, "/passkeys").as_array().map(Vec::len), Some(2));
+        let fillable: Vec<bool> = at(&value, "/passkeys")
             .as_array()
-            .map(|list| list.iter().map(|p| p["fillable"] == true).collect())
+            .map(|list| list.iter().map(|p| *at(&p, "/fillable") == true).collect())
             .unwrap_or_default();
         assert_eq!(fillable.iter().filter(|b| **b).count(), 1);
         Ok(())
@@ -521,7 +526,7 @@ mod tests {
             Some("alice@example.com"),
         )?;
         let value: Value = serde_json::from_slice(&filled)?;
-        assert_eq!(value["password"], PASSWORD);
+        assert_eq!(*at(&value, "/password"), PASSWORD);
         for (url, status) in [
             ("https://evil.example.com", Status::OriginMismatch),
             ("https://example.com.evil.net", Status::OriginMismatch),
@@ -560,7 +565,7 @@ mod tests {
         let f = fixture()?;
         let session = open(&f)?;
         let listing: Value = serde_json::from_slice(&session.identities_json()?)?;
-        let passkey_record = listing["passkeys"][0]["record_id"]
+        let passkey_record = at(&listing, "/passkeys/0/record_id")
             .as_str()
             .ok_or("no id")?
             .to_string();
@@ -579,16 +584,20 @@ mod tests {
         let json =
             open(&f)?.passkey_assert_json("example.com", &[7u8; 32], &f.synced_credential, true)?;
         let value: Value = serde_json::from_slice(&json)?;
-        let data =
-            Base64UrlUnpadded::decode_vec(value["authenticator_data"].as_str().ok_or("no data")?)?;
+        let data = Base64UrlUnpadded::decode_vec(
+            at(&value, "/authenticator_data")
+                .as_str()
+                .ok_or("no data")?,
+        )?;
         // UP | UV | BE, no BS, no AT; the counter bytes are zero.
         assert_eq!(data.get(32), Some(&0x0D));
         assert_eq!(data.get(33..37), Some(&[0u8; 4][..]));
-        let signature =
-            Base64UrlUnpadded::decode_vec(value["signature"].as_str().ok_or("no signature")?)?;
+        let signature = Base64UrlUnpadded::decode_vec(
+            at(&value, "/signature").as_str().ok_or("no signature")?,
+        )?;
         assert_eq!(signature.first(), Some(&0x30));
         assert_eq!(
-            Base64UrlUnpadded::decode_vec(value["user_handle"].as_str().ok_or("no handle")?)?,
+            Base64UrlUnpadded::decode_vec(at(&value, "/user_handle").as_str().ok_or("no handle")?)?,
             vec![9u8; 16]
         );
         Ok(())
