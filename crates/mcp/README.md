@@ -15,6 +15,9 @@ own OS user where possible, because the peer check names the program, not the ag
 `rp-mcp` must sit beside `rightpass-engine` (the OS identifies that executable before any byte is sent) and must carry
 the RightPass signing identity. It reads no environment variables.
 
+On a workload machine the host is the workload broker instead: `rp-mcp --principal <id> --broker <state-dir>`, where
+`<state-dir>` is the `--state-dir` of `rp-broker run` and `rp-broker` sits beside `rp-mcp`. See `docs/WORKLOAD_BROKER.md`.
+
 ## Claude Code
 
 ```json

@@ -15,6 +15,7 @@ mod agents;
 mod owner;
 mod ssh;
 mod sync;
+mod workload;
 
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_credentials::{Config, Namespace, Store};
@@ -268,11 +269,20 @@ fn main() {
         // wraps the window's command set below with the window-only `vault.sync.*` methods.
         let sync = sync::SyncHost::new(&vault_file(&data), &data)
             .unwrap_or_else(|e| exit_with("sync_start", &e, 1));
-        let broker = start_broker(&data, sync.hook(agent.hook(Some(ssh.wake()))))
-            .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
+        // Workload enrollment (W4-08) wraps the hook and the window's command set the same way: window-only methods.
+        let workload = workload::WorkloadHost::new(&data)
+            .unwrap_or_else(|e| exit_with("workload_start", &e, 1));
+        let broker = start_broker(
+            &data,
+            workload.hook(sync.hook(agent.hook(Some(ssh.wake())))),
+        )
+        .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
         watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
-        let dispatcher = dispatcher(&data, Some(sync.commands(broker.command_set())))
-            .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
+        let dispatcher = dispatcher(
+            &data,
+            Some(workload.commands(sync.commands(broker.command_set()))),
+        )
+        .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
         let served = serve(
             Arc::new(dispatcher),
             io::BufReader::new(io::stdin()),

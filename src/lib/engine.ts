@@ -45,7 +45,14 @@ export type EngineCommand =
   | "vault.agent.principals"
   | "vault.agent.pair"
   | "vault.agent.revoke"
-  | "vault.agent.receipts";
+  | "vault.agent.receipts"
+  | "vault.workload.catalog"
+  | "vault.workload.list"
+  | "vault.workload.begin"
+  | "vault.workload.reveal"
+  | "vault.workload.issue"
+  | "vault.workload.revoke"
+  | "vault.workload.revocations";
 
 /** An engine refusal. `code` is the engine's own (`locked`, `unlock_failed`, `secret_key_needed`, `invalid`, ...). The message is the engine's and never carries a secret or the request. */
 export class EngineError extends Error {

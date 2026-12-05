@@ -11,7 +11,7 @@ import UnlockView from "./UnlockView";
 import VaultView from "./VaultView";
 
 export const QUICK_ACCESS_CHORD = "mod+shift+k";
-const AGENT_SECTIONS: readonly AgentsSection[] = ["approvals", "principals", "activity"];
+const AGENT_SECTIONS: readonly AgentsSection[] = ["approvals", "principals", "workloads", "activity"];
 const SYNC_SECTIONS: readonly SyncSection[] = ["sync", "devices"];
 
 export interface WorkspaceProps {
