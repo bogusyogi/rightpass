@@ -42,6 +42,9 @@ sha2 = "0.11"
 hkdf = "0.13"
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 x25519-dalek = { version = "3", default-features = false, features = ["static_secrets", "zeroize"] }
+# The access recovery verifier (W3-04): the Ed25519 public key of the code's derived seed, as `rightkit-vault-wasm` recovery.rs
+# derives it. Same version as the crates above resolve (Cargo.lock: 3.0.0).
+ed25519-dalek = "3"
 getrandom = "0.4"
 zeroize = "1.9"
 # Owner-only writes: the sync state file is written through rightkit_fs (the same owner `rightpass-protocol` uses).

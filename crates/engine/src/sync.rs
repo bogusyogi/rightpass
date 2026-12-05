@@ -24,6 +24,8 @@
 //! * Pairing: the approver half is here (`pair_begin`, `pair_confirm`), the joining half is `join` (a device with no
 //!   vault yet), the message transport is `relay` and the bundle bytes are `enroll`. Either side can carry its
 //!   messages through the worker's pairing relay or by copy and paste.
+//! * Recovery and backup (W3-04): `recovery` holds the access recovery code, the Emergency Kit view, the stale-state check
+//!   and the encrypted backup, as window-only `vault.recovery.*` and `vault.backup.*` methods.
 //! * Device keys: 64 random bytes in the OS credential store, never in a file.
 //! * State: `<vault file>.sync`, owner-only, written whole with an atomic replace.
 use std::collections::BTreeSet;
@@ -52,6 +54,7 @@ use zeroize::Zeroizing;
 
 mod enroll;
 mod join;
+mod recovery;
 mod relay;
 
 use enroll::{
@@ -76,6 +79,22 @@ pub const SYNC_METHODS: &[&str] = &[
     "vault.sync.join_confirm",
     "vault.sync.join_countersign",
     "vault.sync.join_finish",
+    "vault.recovery.kit",
+    "vault.recovery.status",
+    "vault.recovery.setup",
+    "vault.recovery.rotate",
+    "vault.backup.export",
+    "vault.backup.restore",
+];
+
+/// The part of [`SYNC_METHODS`] that is the recovery lifecycle and backup (W3-04, `recovery`). They run with no sync actor.
+const RECOVERY_METHODS: &[&str] = &[
+    "vault.recovery.kit",
+    "vault.recovery.status",
+    "vault.recovery.setup",
+    "vault.recovery.rotate",
+    "vault.backup.export",
+    "vault.backup.restore",
 ];
 
 /// The part of [`SYNC_METHODS`] that joins this device to an existing account. They run with no vault and no sync actor.
@@ -708,6 +727,9 @@ impl SyncHost {
         if JOIN_METHODS.contains(&method) {
             return join::call(host, method, params);
         }
+        if RECOVERY_METHODS.contains(&method) {
+            return recovery::call(host, method, params);
+        }
         match method {
             "vault.sync.configure" => return SyncHost::configure(host, params),
             "vault.sync.set_token" => return host.set_token(params),
@@ -907,6 +929,12 @@ impl CommandSet for SyncCommands {
                     let live = result.get("item").is_some_and(|v| !v.is_null());
                     self.host.after_resolve(collection, id, live);
                 }
+                Ok(result)
+            }
+            // A password change is a recovery generation step, and the header the worker holds is now the old one.
+            "vault.change_password" => {
+                let result = self.inner.call(method, params, dry_run, emit)?;
+                recovery::password_changed(&self.host);
                 Ok(result)
             }
             "vault.create" | "vault.unlock" | "vault.unlock_device" => {
