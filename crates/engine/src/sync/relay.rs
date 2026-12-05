@@ -173,7 +173,7 @@ impl Invitation {
 }
 
 /// The worker's `error.code`, printable and cut: untrusted text.
-fn worker_code(body: &[u8]) -> String {
+pub fn worker_code(body: &[u8]) -> String {
     serde_json::from_slice::<Value>(body)
         .ok()
         .and_then(|v| {

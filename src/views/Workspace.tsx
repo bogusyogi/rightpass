@@ -5,6 +5,7 @@ import { VaultSessionProvider } from "../lib/session";
 import type { Collection, ItemSummary, VaultStatus } from "../lib/vault";
 import AgentsView, { type AgentsSection } from "./AgentsView";
 import QuickAccess from "./QuickAccess";
+import RecoveryView from "./RecoveryView";
 import SyncView, { type SyncSection } from "./SyncView";
 import UnlockView from "./UnlockView";
 import VaultView from "./VaultView";
@@ -48,6 +49,7 @@ export default function Workspace(p: WorkspaceProps) {
   else if (!unlocked) body = <UnlockView status={p.status} onUnlocked={p.onRefresh} />;
   else if (agentsSection) body = <AgentsView section={agentsSection} />;
   else if (syncSection) body = <SyncView section={syncSection} />;
+  else if (p.active === "recovery") body = <RecoveryView />;
   else body = <VaultView key={p.active} items={p.items} collections={p.collections} onChanged={p.onRefresh} />;
 
   return (

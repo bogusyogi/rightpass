@@ -40,6 +40,7 @@ function navFor(collections: readonly Collection[], items: readonly ItemSummary[
     { title: N.sync, items: [
       { id: "sync", label: N.syncStatus, badge: count(conflicts) },
       { id: "devices", label: N.devices },
+      { id: "recovery", label: N.recoveryBackup },
     ] },
   ];
 }

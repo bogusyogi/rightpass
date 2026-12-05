@@ -3,6 +3,7 @@ import { Button, Field, FormStack, Input, Notice } from "@rightkit/react-shell/r
 import { COPY } from "../copy";
 import { vault, VaultError, type VaultStatus } from "../lib/vault";
 import JoinView from "./JoinView";
+import RestoreForm from "./RestoreForm";
 
 const T = COPY.unlock;
 
@@ -16,6 +17,7 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
   const [busy, setBusy] = useState(false);
   const [kit, setKit] = useState<{ account: string; secret_key: string } | undefined>();
   const [joining, setJoining] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const creating = !status.exists;
 
   if (kit) {
@@ -33,6 +35,16 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
   }
 
   if (joining) return <JoinView onJoined={onUnlocked} onCancel={() => setJoining(false)} />;
+
+  if (restoring) {
+    return (
+      <div className="mx-auto flex max-w-xl flex-col gap-4 p-8" data-testid="restore-view">
+        <h1 className="m-0 text-xl font-semibold">{COPY.recovery.restoreTitle}</h1>
+        <RestoreForm onRestored={onUnlocked} />
+        <div><Button variant="secondary" data-testid="restore-back" onClick={() => setRestoring(false)}>{COPY.recovery.back}</Button></div>
+      </div>
+    );
+  }
 
   const submit = async () => {
     setError("");
@@ -69,7 +81,7 @@ export default function UnlockView({ status, onUnlocked }: { status: VaultStatus
       </FormStack>
       {error ? <Notice tone="bad" data-testid="unlock-error">{error}</Notice> : null}
       <div><Button variant="primary" type="submit" data-testid="unlock-submit" disabled={busy || password.length === 0}>{creating ? T.create : T.unlock}</Button></div>
-      {creating ? <div><Button variant="secondary" type="button" data-testid="join-link" onClick={() => setJoining(true)}>{COPY.join.link}</Button></div> : null}
+      {creating ? <div className="flex flex-wrap gap-2"><Button variant="secondary" type="button" data-testid="join-link" onClick={() => setJoining(true)}>{COPY.join.link}</Button><Button variant="secondary" type="button" data-testid="restore-link" onClick={() => setRestoring(true)}>{COPY.recovery.restoreLink}</Button></div> : null}
       <p className="rp-faint m-0 text-xs">{T.review}</p>
     </form>
   );
