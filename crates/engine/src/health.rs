@@ -253,3 +253,136 @@ impl CommandSet for HealthCommands {
         self.inner.shutdown();
     }
 }
+
+#[cfg(test)]
+mod adversarial_tests {
+    use super::*;
+    use rightkit_password_vault::engine::{SecretKeyStore, VaultCommands};
+    use rightkit_password_vault::KdfParams;
+    use rightkit_vault_health::{
+        BreachChecker, BreachError, DisabledBreachChecker, RangeEntry, PREFIX_LEN,
+    };
+    use std::path::PathBuf;
+    use std::sync::Mutex as StdMutex;
+
+    struct MemKeys(StdMutex<Option<[u8; 32]>>);
+    impl SecretKeyStore for MemKeys {
+        fn load(&self) -> Result<Option<[u8; 32]>, String> {
+            Ok(*self.0.lock().unwrap_or_else(|e| e.into_inner()))
+        }
+        fn save(&self, key: &[u8; 32]) -> Result<(), String> {
+            *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(*key);
+            Ok(())
+        }
+    }
+
+    struct NoopHook;
+    impl AgentHook for NoopHook {
+        fn call(&self, _: &Caller<'_>, _: &str, _: &Value, _: &VaultAccess<'_>) -> JobResult<Value> {
+            Err(refuse("unsupported", "noop"))
+        }
+        fn on_lock(&self) {}
+    }
+
+    struct SpyChecker {
+        seen_prefixes: StdMutex<Vec<String>>,
+    }
+    impl BreachChecker for SpyChecker {
+        fn range(&self, prefix: &str) -> Result<Vec<RangeEntry>, BreachError> {
+            if let Ok(mut list) = self.seen_prefixes.lock() {
+                list.push(prefix.to_string());
+            }
+            // Return only a zero-count padding entry: MUST never be flagged as breached.
+            Ok(vec![RangeEntry {
+                suffix: "0".repeat(40 - PREFIX_LEN),
+                count: 0,
+            }])
+        }
+    }
+
+    fn temp_vault(tag: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        std::env::temp_dir().join(format!("rightpass-health-{tag}-{}-{nanos}.rkpv", std::process::id()))
+    }
+
+    #[test]
+    fn breach_check_requires_explicit_confirm_and_report_never_leaks_secrets() {
+        let path = temp_vault("privacy");
+        let health = HealthHost::new();
+        let cmds = VaultCommands::new(
+            path.clone(),
+            KdfParams { memory_kib: 19 * 1024, iterations: 2, lanes: 1 },
+            Box::new(MemKeys(StdMutex::new(None))),
+        )
+        .with_agent(health.hook(Arc::new(NoopHook)));
+
+        let sink: Sink = Arc::new(|_| {});
+        assert!(cmds
+            .call("vault.create", &json!({ "password": "master-password-test" }), false, &sink)
+            .is_ok());
+        let cols = cmds.call("vault.collections", &json!({}), false, &sink).ok();
+        let col = cols
+            .and_then(|v| v.get("collections")?.as_array()?.first()?.get("id")?.as_str().map(str::to_string))
+            .unwrap_or_default();
+
+        // Two items reusing the same weak canary password.
+        for title in ["Site A", "Site B"] {
+            assert!(cmds
+                .call(
+                    "vault.save",
+                    &json!({
+                        "collection": col,
+                        "kind": "login",
+                        "title": title,
+                        "username": "alice",
+                        "origins": ["https://github.com"],
+                        "fields": {},
+                        "secrets": { "password": "CANARY_REUSED_WEAK_123" }
+                    }),
+                    false,
+                    &sink,
+                )
+                .is_ok());
+        }
+
+        // Local report runs offline, flags reuse, leaves breached == null, and contains NO password or hash.
+        let report = health.window_call("vault.health.report", &json!({}));
+        assert!(report.is_ok());
+        if let Ok(val) = report {
+            let text = val.to_string();
+            assert!(!text.contains("CANARY_REUSED_WEAK_123"));
+            assert_eq!(val.get("summary").and_then(|s| s.get("reused_items")).and_then(Value::as_u64), Some(2));
+            assert!(val.get("summary").and_then(|s| s.get("breached")).is_some_and(Value::is_null));
+        }
+
+        // Adversarial: breach_check MUST refuse unless `confirm: true` is boolean true.
+        for bad_params in [json!({}), json!({ "confirm": false }), json!({ "confirm": "true" })] {
+            let err = health.window_call("vault.health.breach_check", &bad_params);
+            assert_eq!(err.err().map(|e| e.code), Some("confirmation_required".into()));
+        }
+
+        // Privacy invariant: only 5-hex prefixes reach BreachChecker; DisabledBreachChecker keeps breached == null (unknown != safe);
+        // zero-count padding entries are never marked breached.
+        let inputs = vec![HealthInput::new(
+            "item_1",
+            Zeroizing::new("CANARY_REUSED_WEAK_123".to_string()),
+        )];
+        let mut r_disabled = analyze_with(&inputs, &Options::default());
+        apply_breach_check(&mut r_disabled, &inputs, &BreachScanner::new(&DisabledBreachChecker));
+        assert_eq!(r_disabled.summary.breached, None);
+
+        let spy = SpyChecker { seen_prefixes: StdMutex::new(Vec::new()) };
+        let mut r_spy = analyze_with(&inputs, &Options::default());
+        apply_breach_check(&mut r_spy, &inputs, &BreachScanner::new(&spy));
+        assert_eq!(r_spy.summary.breached, Some(0));
+        if let Ok(prefixes) = spy.seen_prefixes.lock() {
+            assert_eq!(prefixes.len(), 1);
+            assert!(prefixes.iter().all(|p| p.len() == PREFIX_LEN && p.bytes().all(|b| b.is_ascii_hexdigit())));
+        }
+
+        let _ = std::fs::remove_file(path);
+    }
+}

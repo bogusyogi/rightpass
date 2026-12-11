@@ -90,7 +90,7 @@ fn vault_error(error: VaultError) -> JobError {
     match error {
         VaultError::Locked => refuse("locked", "the vault is locked"),
         VaultError::Unknown(_) => refuse("unknown_item", "no such item or collection"),
-        VaultError::Invalid(msg) => refuse("invalid", msg),
+        VaultError::Invalid { what, reason } => refuse("invalid", format!("{what}: {reason}")),
         _ => refuse("vault_error", "the vault could not complete the request"),
     }
 }
@@ -475,5 +475,144 @@ impl CommandSet for ImportCommands {
 
     fn shutdown(&self) {
         self.inner.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod adversarial_tests {
+    use super::*;
+    use rightkit_password_vault::engine::{SecretKeyStore, VaultCommands};
+    use std::sync::Mutex as StdMutex;
+
+    struct MemKeys(StdMutex<Option<[u8; 32]>>);
+    impl SecretKeyStore for MemKeys {
+        fn load(&self) -> Result<Option<[u8; 32]>, String> {
+            Ok(*self.0.lock().unwrap_or_else(|e| e.into_inner()))
+        }
+        fn save(&self, key: &[u8; 32]) -> Result<(), String> {
+            *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(*key);
+            Ok(())
+        }
+    }
+
+    struct NoopHook;
+    impl AgentHook for NoopHook {
+        fn call(&self, _: &Caller<'_>, _: &str, _: &Value, _: &VaultAccess<'_>) -> JobResult<Value> {
+            Err(refuse("unsupported", "noop"))
+        }
+        fn on_lock(&self) {}
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!("rightpass-import-{tag}-{}-{nanos}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn preview_drops_secrets_and_import_survives_interruption_and_retry() {
+        let base = temp_dir("retry");
+        let data_root = base.join("appdata");
+        let external = base.join("external");
+        let _ = std::fs::create_dir_all(&data_root);
+        let _ = std::fs::create_dir_all(&external);
+
+        let import = ImportHost::new(&data_root);
+        let vault_path = data_root.join("vault.rkpv");
+        let cmds = VaultCommands::new(
+            vault_path,
+            KdfParams { memory_kib: 19 * 1024, iterations: 2, lanes: 1 },
+            Box::new(MemKeys(StdMutex::new(None))),
+        )
+        .with_agent(import.hook(Arc::new(NoopHook)));
+
+        // Create and unlock vault.
+        let sink: Sink = Arc::new(|_| {});
+        assert!(cmds
+            .call("vault.create", &json!({ "password": "master-password-test" }), false, &sink)
+            .is_ok());
+
+        // Write a NordPass CSV with a canary secret.
+        let csv_path = external.join("nordpass.csv");
+        let csv = "name,url,username,password,note,cardholdername,cardnumber,cvc,expirydate,zipcode,folder,full_name,phone_number,email,address1,address2,city,country,state\n\
+Acme,https://acme.example,alice,CANARY_SECRET_PW_999,note,,,,,,,,,,,,,,,\n";
+        assert!(std::fs::write(&csv_path, csv).is_ok());
+
+        // Preview MUST reconcile and MUST NOT leak any secret into the returned JSON.
+        let preview = import.window_call(
+            "vault.import.preview",
+            &json!({ "format": "nordpass_csv", "path": csv_path.to_string_lossy() }),
+        );
+        assert!(preview.is_ok());
+        if let Ok(val) = preview {
+            assert!(!val.to_string().contains("CANARY_SECRET_PW_999"));
+            assert_eq!(val.get("item_count").and_then(Value::as_u64), Some(1));
+        }
+
+        // Simulate interruption: lock the vault BEFORE commit -> commit MUST fail cleanly with "locked" and write 0 items.
+        assert!(cmds.call("vault.lock", &json!({}), false, &sink).is_ok());
+        let interrupted = import.window_call(
+            "vault.import.commit",
+            &json!({ "format": "nordpass_csv", "path": csv_path.to_string_lossy() }),
+        );
+        assert_eq!(interrupted.err().map(|e| e.code), Some("locked".into()));
+
+        // Unlock and retry commit -> succeeds cleanly and persists the imported item.
+        assert!(cmds
+            .call("vault.unlock", &json!({ "password": "master-password-test" }), false, &sink)
+            .is_ok());
+        let committed = import.window_call(
+            "vault.import.commit",
+            &json!({ "format": "nordpass_csv", "path": csv_path.to_string_lossy() }),
+        );
+        assert!(committed.is_ok());
+        assert_eq!(committed.ok().and_then(|v| v.get("imported")?.as_u64()), Some(1));
+
+        // Adversarial export path checks: inside app data dir refused; existing file without overwrite refused; wrong passphrase on sealed import refused.
+        let inside = data_root.join("bad-export.rpexport");
+        assert_eq!(
+            import
+                .window_call(
+                    "vault.export.sealed",
+                    &json!({ "path": inside.to_string_lossy(), "passphrase": "a-very-strong-passphrase" }),
+                )
+                .err()
+                .map(|e| e.code),
+            Some("invalid".into())
+        );
+
+        let sealed_path = external.join("vault.rpexport");
+        assert!(import
+            .window_call(
+                "vault.export.sealed",
+                &json!({ "path": sealed_path.to_string_lossy(), "passphrase": "a-very-strong-passphrase" }),
+            )
+            .is_ok());
+        assert_eq!(
+            import
+                .window_call(
+                    "vault.export.sealed",
+                    &json!({ "path": sealed_path.to_string_lossy(), "passphrase": "a-very-strong-passphrase", "overwrite": false }),
+                )
+                .err()
+                .map(|e| e.code),
+            Some("exists".into())
+        );
+        assert_eq!(
+            import
+                .window_call(
+                    "vault.import.sealed",
+                    &json!({ "path": sealed_path.to_string_lossy(), "passphrase": "wrong-passphrase-1234", "dry_run": true }),
+                )
+                .err()
+                .map(|e| e.code),
+            Some("unlock_failed".into())
+        );
+
+        let _ = std::fs::remove_dir_all(base);
     }
 }
