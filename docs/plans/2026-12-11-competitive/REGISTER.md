@@ -44,7 +44,7 @@ Status: candidate for independent adversarial review. Owner-approved direction i
 | RP-C38 | P0 | QUALIFY | Android native provider and Autofill | Build/physical OEM and browser matrix, allowlist with verified signing certs, Digital Asset Links, spoof denial |
 | RP-C39 | P0 | WIRE | Full mobile app experience | Create/edit/search all item types, enroll, sync, recover, offline, lock; not just extension/services |
 | RP-C40 | P1 | AMEND | Safari and browser/native coverage | Native password/passkey plus safe Safari card/address/custom form fill; release matrix shows limits |
-| RP-C41 | P1 | AMEND | Linux approved; native host/Secret Service/Wayland; keyless extension retained | Specify supported scope; if approved, secure native host/Secret Service/Wayland journeys; keyless extension requirement preserved unless threat-reviewed |
+| RP-C41 | P1 | AMEND | Linux approved; native host/Secret Service/Wayland; keyless extension retained | Secure native host/Secret Service/Wayland journeys and supported scope; keyless extension requirement preserved; no independent key-holding extension without new approval |
 | RP-C42 | P0 | WIRE | RightKit import library into migration wizard | Preview and commit with reconciled rows, staged restartable import, duplicates and errors, no silent loss |
 | RP-C43 | P1 | AMEND | Broaden imports | KDBX 4, Apple/browser, Dashlane, Keeper, LastPass, Proton, RoboForm, other relevant exports; malformed/zip-bomb/oversize tests |
 | RP-C44 | P0 | AMEND | 1PUX attachments, XML history and encrypted Bitwarden exports | Explicit per-field mapping and encryption format review; reject or faithfully migrate every field |
@@ -58,7 +58,7 @@ Status: candidate for independent adversarial review. Owner-approved direction i
 | RP-C52 | P1 | AMEND | Multiple vaults/accounts and defaults | Isolated account switching, selectable default vault/card/identity, no cross-account search/fill or accidental writes |
 | RP-C53 | P1 | NEW | Federated sign-in record and reminders | Track chosen IdP and account without storing cookies or confusing RP bindings |
 | RP-C54 | P1 | NEW | Email alias integration (Proton/NordPass/AliasVault) | Provider interface, owner-approved alias creation, lifecycle/deletion, safe MailRight separation |
-| RP-C55 | P1 | AMEND | Travel mode approved; destructive duress deferred; recoverable removal of local material, documented limits | Define threat model; remove local material genuinely if feature promised, not merely hide UI |
+| RP-C55 | P1 | AMEND | Travel mode approved; destructive duress deferred; recoverable removal of local material, documented limits | Define threat model; genuine recoverable local material removal, not UI hiding; test removal and restoration, no destructive duress |
 | RP-C56 | P2 | AMEND | Sharing target approved; UI after public release; signed recipient keys, grants, rotation and revocation | Authenticated keys, per-item/collection grants, rotation/revoke, no retroactive recall claims |
 | RP-C57 | P2 | AMEND | Secure share links with expiry/download limits | Link fragment key and explicit risk model, server cannot decrypt, expiration enforcement, recipient options |
 | RP-C58 | P2 | AMEND | Trusted contact emergency access | Explicit setup, waiting period, cancellation, independent authenticated identity and recovery/audit tests |
