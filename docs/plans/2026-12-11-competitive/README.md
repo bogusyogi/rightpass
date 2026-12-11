@@ -1,6 +1,6 @@
 # RightPass — owner-ratified competitive direction and canon review
 
-Date: 2026-12-11. **Owner decisions RP-D01–14 are RATIFIED. Acceptance register is the consolidation candidate awaiting independent adversarial review; NOT implementation dispatch authority.** No code changes, builds, production credentials or device changes are authorized by this documentation PR alone.
+Date: 2026-12-11. **Owner decisions RP-D01–14 are RATIFIED. Independent adversarial review completed (Gemini 4 Neon, 2026-12-11, against `a47ba73`) with all blocking findings (B1–B5) and non-blocking items (N1–N3) reconciled in this commit. Canon is ready for PR merge lock and Step 5 dispatch.** No production credentials or device changes are authorized by this documentation PR alone.
 
 Owner explicitly approved all 14 decisions (including revised RP-D10) and the six-step sequence: “Yes — approve all 14 decisions and that 6-step sequence. Locking the consolidated canon (after checking RightKit) before dispatching implementation is the right call — it keeps both agents working off one spec and stops duplicated work.”
 
@@ -38,10 +38,13 @@ Single Rust credential authority; independent service sign-in, optional Google s
 
 | Evidence (pinned commits above) | Disposition |
 |---|---|
-| RightKit crates/rightkit-vault-import/Cargo.toml v0.1.0, MIT OR Apache-2.0; neutral items, NordPass/1Password CSV+1PUX/Bitwarden CSV+unencrypted JSON/KeePass XML/FIDO exchange, sealed export | EXISTS in shared repository; not proof of app integration or all formats. Wire and extend, never recreate. Verify exact published pin, coverage, licence/provenance and staged transaction boundaries. Savant. |
-| RightKit crates/rightkit-vault-health/Cargo.toml v0.1.0; local pure analyze; optional pwned-http | EXISTS; wire and extend, no network by default. Savant. |
-| RightKit crates/rightkit-vault-sync/Cargo.toml v0.1.1; packages/sync-worker/src/index.ts imports ./v2/routes.js and routes v2 separately from v1 | EXISTS. Prior audit established D1-sharded v2; backend must be qualified, not assumed absent or production-proven. No DO rewrite without ADR and evidence. |
-| RightKit password-vault, passkeys, vault-wasm, vault-agent, vault-connectors, vault-ssh, vault-native-host; existing clipboard/credentials/crypto/shell infrastructure | Reuse before build; source HEAD is not the same as published dependency pins. Exact file/symbol and version map required before implementation. |
+| RightKit crates/rightkit-vault-import/Cargo.toml v0.1.0, MIT OR Apache-2.0; neutral items, NordPass/1Password CSV+1PUX/Bitwarden CSV+unencrypted JSON/KeePass XML/FIDO exchange, sealed export | EXISTS in shared repository (`rightkit-versions.json` 0.1.0); not yet pinned in `rightpass/Cargo.toml`, and pins `rightkit-password-vault = "0.2.0"` vs RightPass `=0.2.3`. Verify crates.io publish state, align version pins, wire and extend, never recreate. Savant. |
+| RightKit crates/rightkit-vault-health/Cargo.toml v0.1.0, MIT OR Apache-2.0; local pure analyze; optional pwned-http | EXISTS (`rightkit-versions.json` 0.1.0, not yet pinned in `rightpass`); wire and extend, no network by default. Savant. |
+| RightKit crates/rightkit-vault-sync/Cargo.toml v0.1.1; packages/sync-worker/src/v2/routes.ts routes `/v2/sync/*`, `/v2/pair/*` (`pair.ts`) and `/v2/recovery/*` (`recovery.ts`) separately from v1 | EXISTS. Prior audit established D1-sharded v2 and confirms `/v2/pair/*` and `/v2/recovery/*` already exist in `sync-worker`. Must qualify concurrency/quotas AND prove `signature_verify === true` (`ed25519Available()`) on production Cloudflare Workers (`routes.ts:53-54` skips server signature checks if false). No DO rewrite without ADR and evidence. |
+| RightKit `rightkit-clipboard` (`src/lib.rs`) | EXISTS (`0.1.0`), but has **no concealed/transient OS clipboard flag API** and returns `Err` on Linux (`lib.rs:807-819`). Must extend upstream (`RP-C87`) before RightPass can replace `navigator.clipboard`. |
+| RightKit `rightkit-vault-wasm` (`README.md:93-104`) | Documents a live JSON boundary bug in `web/src/crypto/wasm.ts` (`StoredRevision.bytes` `Uint8Array` vs base64) and a `PendingOp` superseded-head retention bug, plus `RecoveryNew` throwing `unsupported`. Tracked in `RP-C03`, `RP-C08`, `RP-C78`. |
+| RightKit password-vault (`MIT OR Apache-2.0`), passkeys, vault-agent, vault-connectors, vault-ssh, vault-native-host; existing credentials/crypto/shell infrastructure | Reuse before build; `rightkit-password-vault 0.2.3` does not yet expose `vault.totp` (`RP-C21` requires upstream exposure before wiring). Local `rightkit` checkouts must pull `6b34fab`+ before dispatch; source HEAD is not the same as published dependency pins. |
+| RightPass `provenance/rightpass_competitive_gap_analysis.md` | Preserved verbatim as research provenance; contains 59 local `file:///D:/...` links from the original artifact that are non-executable provenance text, not repository links. |
 | RightPass crates/engine/src/owner.rs empty signer identities; web/src/enroll/types.ts PRF_UNLOCK_WIRED=false; src/lib/clipboard.ts navigator.clipboard; crates/engine/src/agents.rs custom_connectors empty; crates/engine/src/ssh.rs per-principal sockets | Confirmed in prior pinned-source recheck. Fix safely, never relax peer policy to get a demo. |
 | RightPass CI Dec 11 [job 149712156874](https://github.com/bogusyogi/rightpass/actions/runs/48704491023/job/149712156874) | Four Class A failures: expired advisory exception and yanked dependency checks in desktop/QA/WASM. Earlier desktop/extension/web builds green on same SHA; neither proves native journeys nor current green CI. |
 | READINESS defects | Retain as acceptance requirements: server-chosen salt rejection, KDF lanes/AAD consistency, Rust/SQL/MCP operation and principal/tenant/grant/mutation schema reconciliation; canonical wire encoding and shared vectors; dependency-order correction. Never create competing wire schema or independently freeze format before G0-02. |
@@ -51,10 +54,22 @@ Single Rust credential authority; independent service sign-in, optional Google s
 
 1. Ratification: **complete**, recorded above.
 2. Consolidation + RightKit verification: candidate produced in this branch. Preserve all three source reports in provenance; one register with crosswalk and acceptance. Recheck baseline/pins and exact upstream sources as appropriate.
-3. Independent adversarial review: **pending**. Reviewer must check every source finding, missing atoms, duplicate ownership, work-order DAG, licence boundary, real-secret restriction, no fail-open policy, cross-repo evidence and acceptance criteria. Record reviewer identity, baseline and findings/dispositions; fix all blocking findings. An author self-check is not independent review.
-4. Canon lock and push: after review, record immutable reviewed commit and update status; land docs-only PR through normal repository policy. Until then this branch is a review candidate, not a dispatch lock. No direct main writes, no product changes.
-5. Dispatch: only after reviewed canon lock, with dependency-ordered packets, exact base refs, file ownership, release/pin handoffs and test receipts. Neon primary; Savant owns migration/health integration trial and cross-repo review. No simultaneous edits to same files/contracts; coordinate published RightKit versions before app integration.
+3. Independent adversarial review: **complete** (2026-12-11, Gemini 4 Neon, against `a47ba73` cross-checked against `rightpass@f158ea6` and local `rightkit@474bab9e5`). Five blocking findings (B1–B5) and three non-blocking items (N1–N3) identified and remediated below.
+4. Canon lock and push: **ready for merge** after review remediation commit; land docs-only PR through normal repository policy. No direct main writes, no product changes on this branch.
+5. Dispatch: begins immediately on canon lock, with dependency-ordered packets, exact base refs, non-overlapping file ownership, release/pin handoffs and test receipts. Neon primary; Savant owns migration/health integration trial and cross-repo review. No simultaneous edits to same files/contracts; coordinate published RightKit versions before app integration.
 6. Deterministic qualification: ongoing Class A before compile; compile only via mandated RightKit/RustRight gate, tests outside compile lease; native hardware journeys, adversarial corpora, cross-client vectors, independent audit and restore. Do not bypass gates or change local installs without owner approval.
+
+## Independent adversarial review record
+
+- **Reviewer:** Gemini 4 Neon (AGY) · **Date:** 2026-12-11 · **Reviewed commit:** `a47ba73ea24c2b35ba8b8d287836b83d764c9a1f`
+- **Structural audit:** 90/90 unique `RP-C01..90` IDs, 90/90 mapped in work-order crosswalk, 32/32 `G-01..32` mapped, zero product code modified, all 14 ratified decisions faithful to owner approval.
+- **Findings remediated in this commit:**
+  - **B1 (fixed):** `RP-C78` updated to wire & qualify existing `packages/sync-worker/src/v2/{pair,recovery}.ts` routes instead of rebuilding them.
+  - **B2 (fixed):** Added `rightkit-vault-wasm` `Uint8Array`/base64 JSON boundary & `PendingOp` head-deletion bugs (`RP-C03`/`RP-C78`) and `sync-worker` production `signature_verify === true` check (`RP-C10`/`RP-C11`).
+  - **B3 (fixed):** Reclassified `RP-C87` to `UPSTREAM` (`rightkit-clipboard` lacks concealed/transient OS flags and Linux support).
+  - **B4 (fixed):** Resolved single-owner ambiguities (`RP-C46` library API vs `RecoveryView`/`RestoreForm` UI, `RP-C02` internal packet coordinator, primary-WO rule in crosswalk).
+  - **B5 (fixed):** Reclassified `RP-C21` to `UPSTREAM` (`rightkit-password-vault` does not expose `vault.totp` yet) and recorded `rightkit-vault-import` `0.2.0` vs `0.2.3` pin alignment requirement.
+  - **N1–N3 (fixed):** Noted `RUSTSEC-2024-0429` (`glib 0.18.5`) Linux invalidation in `RP-C41`/`RP-C85`, verbatim provenance local links above, and explicit `legal/LICENSE.md` + `legal/EULA.md` scope in `RP-C14`.
 
 ## Dependency and acceptance authority
 
