@@ -9,6 +9,7 @@ members = ["src-tauri", "crates/protocol", "crates/engine", "crates/env", "crate
 [profile.release]
 panic = "unwind"
 strip = "symbols"
+
 [workspace.lints.rust]
 unused_must_use = "deny"
 unsafe_code = "forbid"

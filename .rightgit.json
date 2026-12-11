@@ -31,22 +31,11 @@
     "mainPushes": "queue",
     "reason": "the rendered supersede job trips the actionlint script-size limit of the Class A check; every default-branch commit keeps its own gate result until that render is fixed in RightKit"
   },
-  "devArtifact": {
-    "mac": "unsigned",
-    "windows": "unsigned",
-    "parallel": true,
-    "buildScript": "ci:dev-app",
-    "retentionDays": 14,
-    "macAppPath": "target/release/bundle/macos/RightPass.app",
-    "windowsGlob": "target/release/rightpass*.exe",
-    "dispatch": true
-  },
   "workflows": {
     "dev-build": {
       "kind": "custom",
       "file": "dev-build.yml",
       "on": {
-        "pull_request": true,
         "workflow_dispatch": true
       },
       "runsOn": [
@@ -59,7 +48,7 @@
         "cancelInProgress": true
       },
       "toolchain": {
-        "rust": "1.98.0"
+        "rust": "1.100.1"
       },
       "steps": [
         {

@@ -1,13 +1,26 @@
 # Managed by right-git — do not hand-edit. Run `right-git sync` to update.
 # Template: workflows.custom | Template version: 1.8.0
 name: rightpass-dev-build
+run-name: ${{ github.workflow }} of ${{ inputs.expected_sha }} (request ${{ inputs.request_id }})
 on:
-  pull_request:
   workflow_dispatch:
+    inputs:
+      request_id:
+        description: 'The gate''s own name for the run that asked'
+        type: string
+        required: true
+      expected_sha:
+        description: 'The commit the gate passed on the machine that asked'
+        type: string
+        required: true
+      expected_tree:
+        description: 'That commit''s tree; a job that checks out anything else stops'
+        type: string
+        required: true
 permissions:
   contents: read
 concurrency:
-  group: rightpass-dev-build-${{ github.ref }}
+  group: rightpass-dev-build-${{ inputs.expected_sha }}
   cancel-in-progress: true
 jobs:
   private-repo-guard:
@@ -16,6 +29,17 @@ jobs:
       - name: Refuse private repository
         if: ${{ github.event.repository.private }}
         run: exit 1
+      - name: Validate the gate dispatch
+        shell: bash
+        env:
+          RIGHT_GIT_REQUEST_ID: ${{ inputs.request_id }}
+          RIGHT_GIT_EXPECTED_SHA: ${{ inputs.expected_sha }}
+          RIGHT_GIT_EXPECTED_TREE: ${{ inputs.expected_tree }}
+        run: |
+          set -euo pipefail
+          [[ "$RIGHT_GIT_REQUEST_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$ ]] || { echo "::error::right-git: request_id is not a gate request id"; exit 1; }
+          [[ "$RIGHT_GIT_EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::right-git: expected_sha is not 40 lowercase hex characters"; exit 1; }
+          [[ "$RIGHT_GIT_EXPECTED_TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::right-git: expected_tree is not 40 lowercase hex characters"; exit 1; }
   build:
     needs: [private-repo-guard]
     strategy:
@@ -24,10 +48,24 @@ jobs:
         os: ["macos-15","windows-2025"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
+    env:
+      RIGHT_GIT_EXPECTED_SHA: ${{ inputs.expected_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.expected_sha }}
           persist-credentials: false
+      - name: Verify the checked-out tree is the one the gate passed
+        shell: bash
+        env:
+          RIGHT_GIT_EXPECTED_SHA: ${{ inputs.expected_sha }}
+          RIGHT_GIT_EXPECTED_TREE: ${{ inputs.expected_tree }}
+        run: |
+          set -euo pipefail
+          actual_sha="$(git rev-parse HEAD)"
+          actual_tree="$(git rev-parse 'HEAD^{tree}')"
+          [ "$actual_sha" = "$RIGHT_GIT_EXPECTED_SHA" ] || { echo "::error::right-git: checked out $actual_sha, not the commit the gate passed ($RIGHT_GIT_EXPECTED_SHA)"; exit 1; }
+          [ "$actual_tree" = "$RIGHT_GIT_EXPECTED_TREE" ] || { echo "::error::right-git: tree $actual_tree is not the tree the gate passed ($RIGHT_GIT_EXPECTED_TREE)"; exit 1; }
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "24"
@@ -38,10 +76,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: RightKit ownership (protected registry roots)
         shell: bash
-        run: test "$(git rev-parse HEAD)" = "${{ github.sha }}" && pnpm exec right-release ownership --app . --advisory-when-pending
+        env:
+          RIGHT_GIT_EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: test "$(git rev-parse HEAD)" = "$RIGHT_GIT_EXPECTED_SHA" && pnpm exec right-release ownership --app . --advisory-when-pending
       - uses: dtolnay/rust-toolchain@f8be11a05b1d4f3fcebe6410cc16743212b999b0
         with:
-          toolchain: 1.98.0
+          toolchain: 1.100.1
       - name: 'Build dev app'
         shell: bash
         run: |
@@ -50,7 +90,7 @@ jobs:
         if: ${{ success() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: rightpass-dev-${{ matrix.os || runner.os }}-${{ github.sha }}
+          name: rightpass-dev-${{ matrix.os || runner.os }}-${{ inputs.expected_sha }}
           path: 'dist-dev/*'
           retention-days: 14
           if-no-files-found: error

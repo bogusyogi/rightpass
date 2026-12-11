@@ -2,10 +2,6 @@ name: rightpass-web
 # Web vault build (W3-08 build half, W3-09): wasm core at an exact pin, the web app, a build manifest with SHA-256 per file.
 # Same conventions as ci.yml and dev-build.yml (action SHAs, private-repo guard, read-only token). Nothing is deployed from here.
 on:
-  pull_request:
-    paths:
-      - "web/**"
-      - ".github/workflows/web.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +47,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - uses: dtolnay/rust-toolchain@f8be11a05b1d4f3fcebe6410cc16743212b999b0
         with:
-          toolchain: 1.98.0
+          toolchain: 1.100.1
           targets: wasm32-unknown-unknown
       - name: Install the pinned wasm-bindgen CLI
         shell: bash

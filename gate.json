@@ -6,7 +6,6 @@
       "reads": [
         "Cargo.lock",
         "Cargo.toml",
-        "clippy.toml",
         "crates/android-ffi",
         "crates/apple-ffi",
         "crates/browser-host",
@@ -26,8 +25,8 @@
       "id": "lock-root",
       "dir": ".",
       "reads": [
-        "Cargo.toml",
-        "Cargo.lock"
+        "Cargo.lock",
+        "Cargo.toml"
       ],
       "cmd": "cargo metadata --locked --offline --no-deps"
     },
@@ -35,7 +34,6 @@
       "id": "fmt-qa-e2e",
       "dir": "qa-e2e",
       "reads": [
-        "clippy.toml",
         "qa-e2e",
         "rust-toolchain.toml"
       ],
@@ -45,8 +43,8 @@
       "id": "lock-qa-e2e",
       "dir": "qa-e2e",
       "reads": [
-        "qa-e2e/Cargo.toml",
-        "qa-e2e/Cargo.lock"
+        "qa-e2e/Cargo.lock",
+        "qa-e2e/Cargo.toml"
       ],
       "cmd": "cargo metadata --locked --offline --no-deps"
     },
@@ -54,7 +52,6 @@
       "id": "fmt-web-wasm",
       "dir": "web/wasm",
       "reads": [
-        "clippy.toml",
         "rust-toolchain.toml",
         "web/wasm"
       ],
@@ -64,8 +61,8 @@
       "id": "lock-web-wasm",
       "dir": "web/wasm",
       "reads": [
-        "web/wasm/Cargo.toml",
-        "web/wasm/Cargo.lock"
+        "web/wasm/Cargo.lock",
+        "web/wasm/Cargo.toml"
       ],
       "cmd": "cargo metadata --locked --offline --no-deps"
     }
@@ -88,16 +85,25 @@
         "crates/protocol",
         "crates/win-passkey",
         "crates/workload-broker",
+        "index.html",
+        "legal",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
         "right-release.config.json",
         "rust-toolchain.toml",
-        "src-tauri"
+        "src",
+        "src-tauri",
+        "tsconfig.json",
+        "vite.config.ts"
       ],
       "setup": [
         {
           "cmd": "pnpm install --frozen-lockfile",
           "reads": [
             "package.json",
-            "pnpm-lock.yaml"
+            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml"
           ],
           "outputs": [
             "node_modules"
@@ -107,11 +113,13 @@
           "cmd": "pnpm exec vite build",
           "reads": [
             "index.html",
+            "legal",
             "package.json",
             "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
+            "src",
             "tsconfig.json",
-            "vite.config.ts",
-            "src"
+            "vite.config.ts"
           ],
           "outputs": [
             "dist"
@@ -119,6 +127,75 @@
         }
       ],
       "b": [
+        {
+          "cmd": "set TAURI_CONFIG={\"bundle\":{\"externalBin\":null,\"resources\":null}}&& pnpm exec tsc --noEmit",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "TAURI_CONFIG='{\"bundle\":{\"externalBin\":null,\"resources\":null}}' pnpm exec tsc --noEmit",
+          "systems": [
+            "macos",
+            "linux"
+          ]
+        },
+        {
+          "cmd": "set TAURI_CONFIG={\"bundle\":{\"externalBin\":null,\"resources\":null}}&& cargo clippy --workspace --all-targets --locked --release -- -D warnings",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "TAURI_CONFIG='{\"bundle\":{\"externalBin\":null,\"resources\":null}}' cargo clippy --workspace --all-targets --locked --release -- -D warnings",
+          "systems": [
+            "macos",
+            "linux"
+          ]
+        },
+        {
+          "cmd": "set TAURI_CONFIG={\"bundle\":{\"externalBin\":null,\"resources\":null}}&& cargo test --workspace --locked --release --no-run --lib --bins --tests",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "TAURI_CONFIG='{\"bundle\":{\"externalBin\":null,\"resources\":null}}' cargo test --workspace --locked --release --no-run --lib --bins --tests",
+          "systems": [
+            "macos",
+            "linux"
+          ]
+        },
+        {
+          "cmd": "set TAURI_CONFIG={\"bundle\":{\"externalBin\":null,\"resources\":null}}&& cargo test --workspace --locked --release --doc",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "TAURI_CONFIG='{\"bundle\":{\"externalBin\":null,\"resources\":null}}' cargo test --workspace --locked --release --doc",
+          "systems": [
+            "macos",
+            "linux"
+          ]
+        }
+      ],
+      "build": [
+        {
+          "cmd": "set TAURI_CONFIG={\"bundle\":{\"externalBin\":null,\"resources\":null}}&& cargo build --workspace --locked --release",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "TAURI_CONFIG='{\"bundle\":{\"externalBin\":null,\"resources\":null}}' cargo build --workspace --locked --release",
+          "systems": [
+            "macos",
+            "linux"
+          ]
+        }
+      ],
+      "package": [
         {
           "cmd": "pnpm exec right-release stage-sidecar --config right-release.config.json --target x86_64-pc-windows-msvc",
           "systems": [
@@ -131,13 +208,6 @@
             "macos"
           ]
         },
-        "cargo clippy --workspace --all-targets --locked --release -- -D warnings",
-        "cargo test --workspace --locked --release --no-run --lib --bins --tests"
-      ],
-      "build": [
-        "cargo build --workspace --locked --release"
-      ],
-      "package": [
         {
           "cmd": "pnpm exec right-release package --config right-release.config.json --platform win",
           "systems": [
@@ -152,7 +222,19 @@
         }
       ],
       "tests": [
-        "cargo test --workspace --locked --release --no-fail-fast --lib --bins --tests"
+        {
+          "cmd": "set TAURI_CONFIG={\"bundle\":{\"externalBin\":null,\"resources\":null}}&& cargo test --workspace --locked --release --no-fail-fast --lib --bins --tests",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "TAURI_CONFIG='{\"bundle\":{\"externalBin\":null,\"resources\":null}}' cargo test --workspace --locked --release --no-fail-fast --lib --bins --tests",
+          "systems": [
+            "macos",
+            "linux"
+          ]
+        }
       ]
     },
     {
@@ -164,11 +246,13 @@
         "rust-toolchain.toml"
       ],
       "b": [
-        "cargo clippy --workspace --all-targets --locked --release -- -D warnings"
+        "cargo clippy --workspace --all-targets --locked --release -- -D warnings",
+        "cargo test --workspace --locked --release --no-run"
       ],
       "build": [
         "cargo build --workspace --locked --release"
-      ]
+      ],
+      "tests": []
     },
     {
       "id": "web-wasm",
@@ -180,7 +264,8 @@
       ],
       "b": [
         "cargo clippy --workspace --all-targets --locked --release -- -D warnings",
-        "cargo test --workspace --locked --release --no-run --lib --bins --tests"
+        "cargo test --workspace --locked --release --no-run --lib --bins --tests",
+        "cargo test --workspace --locked --release --doc"
       ],
       "build": [
         "cargo build --workspace --locked --release"

@@ -2,10 +2,6 @@ name: rightpass-extension
 # Browser extension build (W2-06, W4-07): typecheck, the pure-function and policy tests, and the dist/ the browsers load.
 # Same conventions as web.yml (action SHAs, private-repo guard, read-only token). Nothing is published from here.
 on:
-  pull_request:
-    paths:
-      - "extension/**"
-      - ".github/workflows/extension.yml"
   workflow_dispatch:
 permissions:
   contents: read
