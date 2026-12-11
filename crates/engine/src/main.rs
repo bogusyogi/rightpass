@@ -327,9 +327,9 @@ fn main() {
         let browser = browser::BrowserGuard::new();
         let broker = start_broker(
             &data,
-            browser.hook(passkeys.hook(health.hook(import.hook(
-                workload.hook(sync.hook(agent.hook(Some(ssh.wake())))),
-            )))),
+            browser.hook(passkeys.hook(
+                health.hook(import.hook(workload.hook(sync.hook(agent.hook(Some(ssh.wake())))))),
+            )),
         )
         .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
         let browser_service = app_suite()
@@ -339,11 +339,14 @@ fn main() {
             .and_then(|suite| passkeys.start(&suite))
             .unwrap_or_else(|e| exit_with("passkey_start", &e, 1));
         watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
-        let dispatcher = dispatcher(
-            &data,
-            Some(health.commands(import.commands(workload.commands(sync.commands(broker.command_set()))))),
-        )
-        .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
+        let dispatcher =
+            dispatcher(
+                &data,
+                Some(health.commands(
+                    import.commands(workload.commands(sync.commands(broker.command_set()))),
+                )),
+            )
+            .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
         let served = serve(
             Arc::new(dispatcher),
             io::BufReader::new(io::stdin()),

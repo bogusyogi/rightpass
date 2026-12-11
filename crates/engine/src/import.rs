@@ -186,7 +186,9 @@ fn check_export_path(data_root: &Path, given: &str, overwrite: bool) -> JobResul
         )),
         Ok(_) => Ok(target),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(target),
-        Err(e) => Err(invalid(format!("the export path could not be checked: {e}"))),
+        Err(e) => Err(invalid(format!(
+            "the export path could not be checked: {e}"
+        ))),
     }
 }
 
@@ -307,8 +309,8 @@ impl ImportHost {
             .access()
             .with(|vault| collect_from_vault(vault).map_err(import_error))?;
         let count = items.len();
-        let sealed =
-            export_encrypted(&items, &passphrase, KdfParams::recommended()).map_err(import_error)?;
+        let sealed = export_encrypted(&items, &passphrase, KdfParams::recommended())
+            .map_err(import_error)?;
         drop(items);
         drop(passphrase);
         rightkit_fs::atomic::atomic_write_private(&target, &sealed)
@@ -497,7 +499,13 @@ mod adversarial_tests {
 
     struct NoopHook;
     impl AgentHook for NoopHook {
-        fn call(&self, _: &Caller<'_>, _: &str, _: &Value, _: &VaultAccess<'_>) -> JobResult<Value> {
+        fn call(
+            &self,
+            _: &Caller<'_>,
+            _: &str,
+            _: &Value,
+            _: &VaultAccess<'_>,
+        ) -> JobResult<Value> {
             Err(refuse("unsupported", "noop"))
         }
         fn on_lock(&self) {}
@@ -508,7 +516,10 @@ mod adversarial_tests {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let dir = std::env::temp_dir().join(format!("rightpass-import-{tag}-{}-{nanos}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "rightpass-import-{tag}-{}-{nanos}",
+            std::process::id()
+        ));
         let _ = std::fs::create_dir_all(&dir);
         dir
     }
@@ -525,7 +536,11 @@ mod adversarial_tests {
         let vault_path = data_root.join("vault.rkpv");
         let cmds = VaultCommands::new(
             vault_path,
-            KdfParams { memory_kib: 19 * 1024, iterations: 2, lanes: 1 },
+            KdfParams {
+                memory_kib: 19 * 1024,
+                iterations: 2,
+                lanes: 1,
+            },
             Box::new(MemKeys(StdMutex::new(None))),
         )
         .with_agent(import.hook(Arc::new(NoopHook)));
@@ -533,7 +548,12 @@ mod adversarial_tests {
         // Create and unlock vault.
         let sink: Sink = Arc::new(|_| {});
         assert!(cmds
-            .call("vault.create", &json!({ "password": "master-password-test" }), false, &sink)
+            .call(
+                "vault.create",
+                &json!({ "password": "master-password-test" }),
+                false,
+                &sink
+            )
             .is_ok());
 
         // Write a NordPass CSV with a canary secret.
@@ -563,14 +583,22 @@ Acme,https://acme.example,alice,CANARY_SECRET_PW_999,note,,,,,,,,,,,,,,,\n";
 
         // Unlock and retry commit -> succeeds cleanly and persists the imported item.
         assert!(cmds
-            .call("vault.unlock", &json!({ "password": "master-password-test" }), false, &sink)
+            .call(
+                "vault.unlock",
+                &json!({ "password": "master-password-test" }),
+                false,
+                &sink
+            )
             .is_ok());
         let committed = import.window_call(
             "vault.import.commit",
             &json!({ "format": "nordpass_csv", "path": csv_path.to_string_lossy() }),
         );
         assert!(committed.is_ok());
-        assert_eq!(committed.ok().and_then(|v| v.get("imported")?.as_u64()), Some(1));
+        assert_eq!(
+            committed.ok().and_then(|v| v.get("imported")?.as_u64()),
+            Some(1)
+        );
 
         // Adversarial export path checks: inside app data dir refused; existing file without overwrite refused; wrong passphrase on sealed import refused.
         let inside = data_root.join("bad-export.rpexport");

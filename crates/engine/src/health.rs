@@ -20,7 +20,9 @@ use rightkit_password_vault::engine::{
 };
 use rightkit_password_vault::Error as VaultError;
 use rightkit_vault_health::pwned::PwnedPasswords;
-use rightkit_vault_health::{analyze_with, apply_breach_check, BreachScanner, HealthInput, Options};
+use rightkit_vault_health::{
+    analyze_with, apply_breach_check, BreachScanner, HealthInput, Options,
+};
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
@@ -278,7 +280,13 @@ mod adversarial_tests {
 
     struct NoopHook;
     impl AgentHook for NoopHook {
-        fn call(&self, _: &Caller<'_>, _: &str, _: &Value, _: &VaultAccess<'_>) -> JobResult<Value> {
+        fn call(
+            &self,
+            _: &Caller<'_>,
+            _: &str,
+            _: &Value,
+            _: &VaultAccess<'_>,
+        ) -> JobResult<Value> {
             Err(refuse("unsupported", "noop"))
         }
         fn on_lock(&self) {}
@@ -305,7 +313,10 @@ mod adversarial_tests {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        std::env::temp_dir().join(format!("rightpass-health-{tag}-{}-{nanos}.rkpv", std::process::id()))
+        std::env::temp_dir().join(format!(
+            "rightpass-health-{tag}-{}-{nanos}.rkpv",
+            std::process::id()
+        ))
     }
 
     #[test]
@@ -314,18 +325,36 @@ mod adversarial_tests {
         let health = HealthHost::new();
         let cmds = VaultCommands::new(
             path.clone(),
-            KdfParams { memory_kib: 19 * 1024, iterations: 2, lanes: 1 },
+            KdfParams {
+                memory_kib: 19 * 1024,
+                iterations: 2,
+                lanes: 1,
+            },
             Box::new(MemKeys(StdMutex::new(None))),
         )
         .with_agent(health.hook(Arc::new(NoopHook)));
 
         let sink: Sink = Arc::new(|_| {});
         assert!(cmds
-            .call("vault.create", &json!({ "password": "master-password-test" }), false, &sink)
+            .call(
+                "vault.create",
+                &json!({ "password": "master-password-test" }),
+                false,
+                &sink
+            )
             .is_ok());
-        let cols = cmds.call("vault.collections", &json!({}), false, &sink).ok();
+        let cols = cmds
+            .call("vault.collections", &json!({}), false, &sink)
+            .ok();
         let col = cols
-            .and_then(|v| v.get("collections")?.as_array()?.first()?.get("id")?.as_str().map(str::to_string))
+            .and_then(|v| {
+                v.get("collections")?
+                    .as_array()?
+                    .first()?
+                    .get("id")?
+                    .as_str()
+                    .map(str::to_string)
+            })
             .unwrap_or_default();
 
         // Two items reusing the same weak canary password.
@@ -354,14 +383,29 @@ mod adversarial_tests {
         if let Ok(val) = report {
             let text = val.to_string();
             assert!(!text.contains("CANARY_REUSED_WEAK_123"));
-            assert_eq!(val.get("summary").and_then(|s| s.get("reused_items")).and_then(Value::as_u64), Some(2));
-            assert!(val.get("summary").and_then(|s| s.get("breached")).is_some_and(Value::is_null));
+            assert_eq!(
+                val.get("summary")
+                    .and_then(|s| s.get("reused_items"))
+                    .and_then(Value::as_u64),
+                Some(2)
+            );
+            assert!(val
+                .get("summary")
+                .and_then(|s| s.get("breached"))
+                .is_some_and(Value::is_null));
         }
 
         // Adversarial: breach_check MUST refuse unless `confirm: true` is boolean true.
-        for bad_params in [json!({}), json!({ "confirm": false }), json!({ "confirm": "true" })] {
+        for bad_params in [
+            json!({}),
+            json!({ "confirm": false }),
+            json!({ "confirm": "true" }),
+        ] {
             let err = health.window_call("vault.health.breach_check", &bad_params);
-            assert_eq!(err.err().map(|e| e.code), Some("confirmation_required".into()));
+            assert_eq!(
+                err.err().map(|e| e.code),
+                Some("confirmation_required".into())
+            );
         }
 
         // Privacy invariant: only 5-hex prefixes reach BreachChecker; DisabledBreachChecker keeps breached == null (unknown != safe);
@@ -371,16 +415,24 @@ mod adversarial_tests {
             Zeroizing::new("CANARY_REUSED_WEAK_123".to_string()),
         )];
         let mut r_disabled = analyze_with(&inputs, &Options::default());
-        apply_breach_check(&mut r_disabled, &inputs, &BreachScanner::new(&DisabledBreachChecker));
+        apply_breach_check(
+            &mut r_disabled,
+            &inputs,
+            &BreachScanner::new(&DisabledBreachChecker),
+        );
         assert_eq!(r_disabled.summary.breached, None);
 
-        let spy = SpyChecker { seen_prefixes: StdMutex::new(Vec::new()) };
+        let spy = SpyChecker {
+            seen_prefixes: StdMutex::new(Vec::new()),
+        };
         let mut r_spy = analyze_with(&inputs, &Options::default());
         apply_breach_check(&mut r_spy, &inputs, &BreachScanner::new(&spy));
         assert_eq!(r_spy.summary.breached, Some(0));
         if let Ok(prefixes) = spy.seen_prefixes.lock() {
             assert_eq!(prefixes.len(), 1);
-            assert!(prefixes.iter().all(|p| p.len() == PREFIX_LEN && p.bytes().all(|b| b.is_ascii_hexdigit())));
+            assert!(prefixes
+                .iter()
+                .all(|p| p.len() == PREFIX_LEN && p.bytes().all(|b| b.is_ascii_hexdigit())));
         }
 
         let _ = std::fs::remove_file(path);
