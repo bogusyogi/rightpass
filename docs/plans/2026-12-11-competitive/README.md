@@ -9,7 +9,7 @@ Owner explicitly approved all 14 decisions (including revised RP-D10) and the si
 - RightPass: [f158ea6](https://github.com/bogusyogi/rightpass/tree/f158ea6bfd6b24fdd10fe39f831aeb5cd9132341).
 - RightKit: [6b34fab](https://github.com/bogusyogi/rightkit/tree/6b34fab309d69df93a9a28bf151ccc3b100468b8). Both main refs rechecked during consolidation.
 - [RightKit APP-BOUNDARY](https://github.com/bogusyogi/rightkit/blob/6b34fab309d69df93a9a28bf151ccc3b100468b8/docs/APP-BOUNDARY.md) is binding: logic even if single-app lives in RightKit; theme, copy, composition, config and journey tests remain app-owned. Existing app seams are not permission to accumulate new domain logic.
-- [Pack v2 decisions](../../../pack-v2/06_Decisions_and_Risks.md), [work orders](../../../pack-v2/05_Implementation.md), [readiness](../../../READINESS.md) remain historical design/test provenance. This document records the approved superseding rulings; do not follow contradictory historical recommendations. Existing work-order IDs and gates 0–5 remain acceptance groupings; use the [register](REGISTER.md) for atom-level work. Older reports are not executable specifications.
+- [Pack v2 decisions](../../pack-v2/06_Decisions_and_Risks.md), [work orders](../../pack-v2/05_Implementation.md), [readiness](../../READINESS.md) remain historical design/test provenance. This document records the approved superseding rulings; do not follow contradictory historical recommendations. Existing work-order IDs and gates 0–5 remain acceptance groupings; use the [register](REGISTER.md) for atom-level work. Older reports are not executable specifications.
 
 ## Standing decisions carried forward
 
