@@ -7,7 +7,19 @@ export { EngineError as VaultError, isLocked } from "./engine";
 export type ItemKind = "login" | "passkey" | "api_credential" | "ssh_key" | "card" | "note" | "identity";
 export const ITEM_KINDS: readonly ItemKind[] = ["login", "passkey", "api_credential", "ssh_key", "card", "note", "identity"];
 
-export interface VaultStatus { exists: boolean; unlocked: boolean; has_secret_key: boolean; account?: string }
+export type DeviceUnlockState = "unsupported" | "available" | "enrolled" | "invalidated" | "unavailable";
+export interface DeviceUnlockStatus {
+  state: DeviceUnlockState;
+  mechanism?: string | null;
+  less_protected?: boolean;
+}
+export interface VaultStatus {
+  exists: boolean;
+  unlocked: boolean;
+  has_secret_key: boolean;
+  device_unlock?: DeviceUnlockStatus;
+  account?: string;
+}
 export interface Collection { id: string; name: string; items: number }
 
 /** An item as listed: everything except its secrets. `secret_fields` only names them; `vault.reveal` returns one value. */
@@ -50,6 +62,9 @@ export const vault = {
   status: () => engineCall<VaultStatus>("vault.status"),
   create: (password: string, collection?: string) => engineCall<{ account: string; secret_key: string }>("vault.create", collection ? { password, collection } : { password }),
   unlock: (password: string, secretKey?: string) => engineCall<VaultStatus>("vault.unlock", secretKey ? { password, secret_key: secretKey } : { password }),
+  unlockDevice: () => engineCall<VaultStatus>("vault.unlock_device"),
+  enrollDevice: () => engineCall<VaultStatus>("vault.enroll_device"),
+  unenrollDevice: () => engineCall<VaultStatus>("vault.unenroll_device"),
   lock: () => engineCall<VaultStatus>("vault.lock"),
   changePassword: (newPassword: string) => engineCall<VaultStatus>("vault.change_password", { new_password: newPassword }),
   collections: async () => (await engineCall<{ collections: Collection[] }>("vault.collections")).collections,

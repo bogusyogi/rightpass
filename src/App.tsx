@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { NavGroup } from "@rightkit/react-shell";
 import { AppShell, Button, StatusRow } from "@rightkit/react-shell/react";
 import type { PersistedOnboardingState } from "@rightkit/onboarding";
-import { SettingsPanel, standardSections } from "@rightkit/settings-ui";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { SettingsPanel, standardSections, type SettingsSection } from "@rightkit/settings-ui";
 import "@rightkit/settings-ui/settings.css";
 import { clearIfOurs } from "./lib/clipboard";
 import { engineDoctor } from "./lib/engine";
@@ -11,11 +12,13 @@ import { detectPlatform } from "./lib/platform";
 import { license, licensingEnabled, settings } from "./lib/services";
 import { errorText } from "./lib/session";
 import { shell, shellBridge } from "./lib/shell";
+import { updates } from "./lib/updates";
 import Setup, { setupComplete } from "./Setup";
 import { COPY } from "./copy";
 import { agents } from "./lib/agents";
 import { sync, type SyncStatus } from "./lib/sync";
 import { ITEM_KINDS, isLocked, vault, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
+import SecuritySettings from "./views/SecuritySettings";
 import Workspace from "./views/Workspace";
 import { version } from "../package.json";
 
@@ -219,12 +222,22 @@ export default function App() {
         settings={
           <SettingsPanel
             backend={settings}
-            sections={standardSections({
-              appearance: false,
-              about: { appName: COPY.app, version, platform, openExternal },
-              license: phase.licensing ? { client: license, openExternal } : false,
-              legal: { documents: legalDocuments, openExternal },
-            })}
+            sections={[
+              {
+                id: "security",
+                label: COPY.security.sectionLabel,
+                order: 50,
+                keywords: ["biometric", "touch id", "windows hello", "password", "master password"],
+                render: () => <SecuritySettings status={status} onChanged={() => void refresh()} onLocked={() => { markLocked(); void refresh(); }} />,
+              } satisfies SettingsSection,
+              ...standardSections({
+                appearance: false,
+                updates: { client: updates, currentVersion: version, onRestart: () => void relaunch() },
+                about: { appName: COPY.app, version, platform, openExternal },
+                license: phase.licensing ? { client: license, openExternal } : false,
+                legal: { documents: legalDocuments, openExternal },
+              }),
+            ]}
           />
         }
       />

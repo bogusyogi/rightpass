@@ -7,7 +7,8 @@
 // local-only ceremony can make; they stop an authenticator that ignores `userVerification: "required"` and a stray
 // response. For server sign-in the server repeats them (03_Web_Vault.md 5.2) and verifies the signature.
 import { EnrollError } from "./messages";
-import { b64url, unb64url, unhex, type PrfCreateOptions } from "./types";
+import type { PrfCreateOptions } from "./protocol";
+import { b64url, unb64url, unhex } from "./types";
 
 const FLAG_UP = 0x01;
 const FLAG_UV = 0x04;

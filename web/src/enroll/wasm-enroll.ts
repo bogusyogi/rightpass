@@ -4,7 +4,7 @@
 import { PairingNew, RecoveryNew, RecoveryProof, VaultCore, prf_canary_open, prf_canary_seal, roster_verify, vault_open_with_prf } from "rp-wasm";
 import { MAX_REVISIONS, assertKdfSupported, loadWasm } from "../crypto/wasm";
 import type { KdfParams, PersistedVault, VaultMeta } from "../crypto/types";
-import { isHexOf, isName, type RosterPin, type RosterState, type SealedEnvelope } from "./types";
+import { isHexOf, isName, prfContextOf, type PrfContext, type RosterPin, type RosterState, type SealedEnvelope } from "./types";
 
 import { ENROLL_MESSAGES, EnrollError, type EnrollErrorCode } from "./messages";
 
@@ -172,10 +172,7 @@ export async function verifyRoster(pin: RosterPin, entriesJson: string, deviceId
 // PRF. The output is consumed here and zeroed whatever happens.
 // ---------------------------------------------------------------------------------------------------------------
 
-export interface PrfContext { readonly version: 1; readonly account: string; readonly deviceId: string; readonly credentialId: string; readonly purpose: "vault" | "canary" }
-
-export const prfContextOf = (account: string, deviceId: string, credentialId: string, purpose: PrfContext["purpose"]): string =>
-  JSON.stringify({ version: 1, account, deviceId, credentialId, purpose } satisfies PrfContext);
+export { prfContextOf, type PrfContext };
 
 function usingOutput<T>(output: Uint8Array, work: () => T): T {
   if (output.length !== 32) { zero(output); throw new EnrollError("unsupported"); }

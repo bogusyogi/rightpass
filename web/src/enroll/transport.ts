@@ -3,9 +3,8 @@
 // roster, the recovery proof and the recovery bundle. No key, password, Secret Key or recovery code is ever an argument
 // here: the recovery code is turned into a lookup id and a signature by the core before this layer sees it.
 //
-// STATUS OF THE ROUTES: the staged sync worker (sync-worker/src/v2/routes.ts) has /v2/sync/* only. The /v2/pair/* and
-// /v2/recovery/* routes below are the PROPOSED contract this client is written against (README "Worker routes needed").
-// They do not exist yet; until they do every call here fails closed with `relay`.
+// Route contract against RightKit `packages/sync-worker/src/v2/{routes,pair,recovery}.ts`.
+// Calls fail closed with `relay` when `VITE_SYNC_ORIGIN` is unset or the host is unreachable.
 import { EnrollError } from "./messages";
 import { LIMITS, PAIR_KINDS, isHexOf, isName, type Invitation, type PairKind, type RelayMessage } from "./types";
 

@@ -3,7 +3,7 @@
 // `rp-wasm` is the wasm-bindgen package of the Rust vault core (rightkit-password-vault compiled to wasm32). The core
 // does every cryptographic operation and holds every key in wasm linear memory. This file converts between the
 // package's JSON/bytes surface and the typed adapter below, validates what comes back, and enforces the memory ceiling.
-import init, { VaultCore, abi_version, generate_password, kdf_capacity_kib } from "rp-wasm";
+import init, { VaultCore, abi_version, generate_password, kdf_capacity_kib, vault_open_with_prf } from "rp-wasm";
 import {
   KDF_BOUNDS,
   type ItemDraft,
@@ -27,7 +27,7 @@ export const WASM_HEAP_CEILING_BYTES = 256 * 1024 * 1024;
 export const MAX_REVISIONS = 50_000;
 
 export type CoreErrorCode =
-  | "unlock_failed" | "secret_key_needed" | "kdf_out_of_range" | "kdf_unsupported" | "format"
+  | "unlock_failed" | "secret_key_needed" | "stale_prf" | "kdf_out_of_range" | "kdf_unsupported" | "format"
   | "locked" | "unknown" | "invalid" | "conflict" | "memory" | "abi" | "internal";
 
 export class CoreError extends Error {
@@ -165,6 +165,26 @@ export async function openVault(persisted: PersistedVault, password: string, sec
     return wrap(VaultCore.open(toCore(persisted), password, secretKeyKit));
   } catch (error) {
     return coded(error);
+  }
+}
+
+/** Open a vault using a WebAuthn PRF output (32 bytes, zeroed on every path). */
+export async function openVaultWithPrf(
+  persisted: PersistedVault,
+  prfOutput: Uint8Array,
+  contextJson: string,
+  kdfSaltHex: string,
+  envelopeJson: string,
+): Promise<VaultCoreAdapter> {
+  await loadWasm();
+  try {
+    if (prfOutput.length !== 32) throw new CoreError("invalid", "The passkey unlock output was not valid.");
+    checkSize(persisted);
+    return wrap(vault_open_with_prf(toCore(persisted), prfOutput, contextJson, kdfSaltHex, envelopeJson));
+  } catch (error) {
+    return coded(error);
+  } finally {
+    prfOutput.fill(0);
   }
 }
 

@@ -5,9 +5,6 @@ import { E } from "./copy";
 import { enrollMessage } from "./messages";
 import { PRF_UNLOCK_WIRED } from "./types";
 import { assertPrf, webauthnAvailable } from "./webauthn";
-import type { WorkerStatus } from "../crypto/protocol";
-
-type RawCall = (command: string, params: unknown) => Promise<WorkerStatus>;
 
 /**
  * "Unlock with a passkey" for the unlock screen. Rendered only when a passkey record exists, the browser can do WebAuthn
@@ -32,7 +29,7 @@ export default function PrfUnlockButton({ onError }: { onError: (message: string
       let output: Uint8Array | undefined;
       try {
         output = await assertPrf(info.credentialId, info.prfSalt);
-        const status = await (call as unknown as RawCall)("unlock_prf", { output });
+        const status = await call("unlock_prf", { output });
         opened(status.account);
       } catch (err) {
         const code = (err as { code?: string }).code;

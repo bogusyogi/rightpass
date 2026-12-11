@@ -3,8 +3,10 @@
 // this worker; `lock` below also disposes the core first so a polite lock zeroes the keys before the thread dies.
 import { LIMITS, type CommandMap, type CommandName, type SyncOutcome, type WorkerReply, type WorkerRequest, type WorkerStatus } from "./protocol";
 import { KDF_RECOMMENDED, VAULT_FORMAT, type ItemSummary, type PersistDelta, type SearchHit } from "./types";
-import { CoreError, createVault, generatePassword, openVault, type VaultCoreAdapter } from "./wasm";
+import { CoreError, createVault, generatePassword, openVault, openVaultWithPrf, type VaultCoreAdapter } from "./wasm";
 import { CiphertextStore, StoreError } from "../storage/store";
+import { withEnrollStore } from "../enroll/store";
+import { prfContextOf } from "../enroll/types";
 
 interface WorkerScope {
   postMessage(message: unknown): void;
@@ -131,6 +133,35 @@ const handlers: Handlers = {
     core = adapter;
     account = persisted.meta.vaultId;
     return status();
+  },
+
+  async unlock_prf({ output }) {
+    try {
+      if (core) return status();
+      if (!(output instanceof Uint8Array) || output.length !== 32) {
+        throw new CoreError("invalid", "The passkey unlock output was not valid.");
+      }
+      const persisted = await (await theStore()).readVault();
+      if (!persisted) throw new CoreError("invalid", "This browser holds no vault. Enroll, pair or recover first.");
+      const prf = await withEnrollStore((s) => s.readPrf());
+      if (!prf || prf.account !== persisted.meta.vaultId) {
+        throw new CoreError("stale_prf", "No matching passkey unlock record exists for this vault.");
+      }
+      const contextJson = prfContextOf(prf.account, prf.deviceId, prf.credentialId, "vault");
+      const adapter = await openVaultWithPrf(persisted, output, contextJson, prf.kdfSalt, JSON.stringify(prf.envelope));
+      if (core) { adapter.dispose(); return status(); }
+      try {
+        rebuildIndex(adapter);
+      } catch (error) {
+        adapter.dispose();
+        throw error;
+      }
+      core = adapter;
+      account = persisted.meta.vaultId;
+      return status();
+    } finally {
+      if (output instanceof Uint8Array) output.fill(0);
+    }
   },
 
   async lock() {

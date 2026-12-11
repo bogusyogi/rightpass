@@ -7,7 +7,18 @@
  * neither offers to turn passkey unlock on nor offers it at unlock, so a person is never given a remembered-browser
  * factor that nothing can use.
  */
-export const PRF_UNLOCK_WIRED = false;
+export const PRF_UNLOCK_WIRED = true;
+
+export interface PrfContext {
+  readonly version: 1;
+  readonly account: string;
+  readonly deviceId: string;
+  readonly credentialId: string;
+  readonly purpose: "vault" | "canary";
+}
+
+export const prfContextOf = (account: string, deviceId: string, credentialId: string, purpose: PrfContext["purpose"]): string =>
+  JSON.stringify({ version: 1, account, deviceId, credentialId, purpose } satisfies PrfContext);
 
 export const LIMITS = {
   /** A relay mailbox message body, after JSON, in characters. The sealed bundle is the largest. */
