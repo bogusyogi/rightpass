@@ -40,3 +40,7 @@ disallowed_methods = "deny"
 
 [lints]
 workspace = true
+
+[profile.release]
+panic = "unwind"
+strip = "symbols"

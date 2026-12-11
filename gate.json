@@ -1,65 +1,197 @@
 {
-  "ci": {
-    "workflow": "ci.yml",
-    "ref": "main"
-  },
   "checks": [
     {
       "id": "fmt-root",
-      "cmd": "cargo fmt --all -- --check",
       "dir": ".",
-      "reads": ["Cargo.toml", "Cargo.lock", "crates", "rust-toolchain.toml"]
+      "reads": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "clippy.toml",
+        "crates/android-ffi",
+        "crates/apple-ffi",
+        "crates/browser-host",
+        "crates/cli",
+        "crates/engine",
+        "crates/env",
+        "crates/mcp",
+        "crates/protocol",
+        "crates/win-passkey",
+        "crates/workload-broker",
+        "rust-toolchain.toml",
+        "src-tauri"
+      ],
+      "cmd": "cargo fmt --all -- --check"
+    },
+    {
+      "id": "lock-root",
+      "dir": ".",
+      "reads": [
+        "Cargo.toml",
+        "Cargo.lock"
+      ],
+      "cmd": "cargo metadata --locked --offline --no-deps"
     },
     {
       "id": "fmt-qa-e2e",
-      "cmd": "cargo fmt --all -- --check",
       "dir": "qa-e2e",
-      "reads": ["qa-e2e", "rust-toolchain.toml"]
+      "reads": [
+        "clippy.toml",
+        "qa-e2e",
+        "rust-toolchain.toml"
+      ],
+      "cmd": "cargo fmt --all -- --check"
     },
     {
-      "id": "fmt-wasm",
-      "cmd": "cargo fmt --all -- --check",
+      "id": "lock-qa-e2e",
+      "dir": "qa-e2e",
+      "reads": [
+        "qa-e2e/Cargo.toml",
+        "qa-e2e/Cargo.lock"
+      ],
+      "cmd": "cargo metadata --locked --offline --no-deps"
+    },
+    {
+      "id": "fmt-web-wasm",
       "dir": "web/wasm",
-      "reads": ["web/wasm", "rust-toolchain.toml"]
+      "reads": [
+        "clippy.toml",
+        "rust-toolchain.toml",
+        "web/wasm"
+      ],
+      "cmd": "cargo fmt --all -- --check"
+    },
+    {
+      "id": "lock-web-wasm",
+      "dir": "web/wasm",
+      "reads": [
+        "web/wasm/Cargo.toml",
+        "web/wasm/Cargo.lock"
+      ],
+      "cmd": "cargo metadata --locked --offline --no-deps"
     }
   ],
   "workspaces": [
     {
       "id": "root",
       "dir": ".",
-      "reads": ["Cargo.toml", "Cargo.lock", "crates", "rust-toolchain.toml"],
+      "reads": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "clippy.toml",
+        "crates/android-ffi",
+        "crates/apple-ffi",
+        "crates/browser-host",
+        "crates/cli",
+        "crates/engine",
+        "crates/env",
+        "crates/mcp",
+        "crates/protocol",
+        "crates/win-passkey",
+        "crates/workload-broker",
+        "right-release.config.json",
+        "rust-toolchain.toml",
+        "src-tauri"
+      ],
+      "setup": [
+        {
+          "cmd": "pnpm install --frozen-lockfile",
+          "reads": [
+            "package.json",
+            "pnpm-lock.yaml"
+          ],
+          "outputs": [
+            "node_modules"
+          ]
+        },
+        {
+          "cmd": "pnpm exec vite build",
+          "reads": [
+            "index.html",
+            "package.json",
+            "pnpm-lock.yaml",
+            "tsconfig.json",
+            "vite.config.ts",
+            "src"
+          ],
+          "outputs": [
+            "dist"
+          ]
+        }
+      ],
       "b": [
-        {"cmd": "cargo clippy --workspace --all-targets --locked --release -- -D warnings"},
-        {"cmd": "cargo test --workspace --locked --release --no-run --lib --bins --tests"}
+        {
+          "cmd": "pnpm exec right-release stage-sidecar --config right-release.config.json --target x86_64-pc-windows-msvc",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "pnpm exec right-release stage-sidecar --config right-release.config.json --target aarch64-apple-darwin",
+          "systems": [
+            "macos"
+          ]
+        },
+        "cargo clippy --workspace --all-targets --locked --release -- -D warnings",
+        "cargo test --workspace --locked --release --no-run --lib --bins --tests"
       ],
       "build": [
-        {"cmd": "cargo build --workspace --locked --release"}
+        "cargo build --workspace --locked --release"
+      ],
+      "package": [
+        {
+          "cmd": "pnpm exec right-release package --config right-release.config.json --platform win",
+          "systems": [
+            "windows"
+          ]
+        },
+        {
+          "cmd": "pnpm exec right-release package --config right-release.config.json --platform mac",
+          "systems": [
+            "macos"
+          ]
+        }
       ],
       "tests": [
-        {"cmd": "cargo test --workspace --locked --release --no-fail-fast --lib --bins --tests"}
+        "cargo test --workspace --locked --release --no-fail-fast --lib --bins --tests"
       ]
     },
     {
       "id": "qa-e2e",
       "dir": "qa-e2e",
-      "reads": ["qa-e2e", "crates", "rust-toolchain.toml"],
+      "reads": [
+        "clippy.toml",
+        "qa-e2e",
+        "rust-toolchain.toml"
+      ],
       "b": [
-        {"cmd": "cargo clippy --workspace --all-targets --locked --release -- -D warnings"}
+        "cargo clippy --workspace --all-targets --locked --release -- -D warnings"
       ],
       "build": [
-        {"cmd": "cargo build --workspace --locked --release"}
+        "cargo build --workspace --locked --release"
       ]
     },
     {
-      "id": "wasm",
+      "id": "web-wasm",
       "dir": "web/wasm",
-      "reads": ["web/wasm", "crates", "rust-toolchain.toml"],
+      "reads": [
+        "clippy.toml",
+        "rust-toolchain.toml",
+        "web/wasm"
+      ],
       "b": [
-        {"cmd": "cargo check --workspace --locked --release"}
+        "cargo clippy --workspace --all-targets --locked --release -- -D warnings",
+        "cargo test --workspace --locked --release --no-run --lib --bins --tests"
       ],
       "build": [
-        {"cmd": "cargo build --workspace --locked --release"}
+        "cargo build --workspace --locked --release"
+      ],
+      "tests": [
+        "cargo test --workspace --locked --release --no-fail-fast --lib --bins --tests"
       ]
     }
-  ]
+  ],
+  "ci": {
+    "workflow": "ci.yml",
+    "ref": "main"
+  }
 }
