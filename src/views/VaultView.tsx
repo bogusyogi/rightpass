@@ -8,6 +8,7 @@ import { vault, type Collection, type ItemSummary } from "../lib/vault";
 import GeneratorDialog from "./GeneratorDialog";
 import ItemForm from "./ItemForm";
 import SecretRow from "./SecretRow";
+import TotpRow from "./TotpRow";
 
 const T = COPY.vault;
 
@@ -85,6 +86,9 @@ export default function VaultView({ items, collections, onChanged }: { items: re
 
             <div className="rp-panel divide-y" style={{ borderColor: "var(--rk-line)" }}>
               {selected.username ? <UsernameRow value={selected.username} /> : null}
+              {selected.secret_fields.includes("totp_seed") || selected.secret_fields.includes("totp") ? (
+                <TotpRow key={`totp:${selected.id}:${selected.revision}`} id={selected.id} />
+              ) : null}
               {selected.secret_fields.map((field) => (
                 <SecretRow key={`${selected.id}:${selected.revision}:${field}`} id={selected.id} field={field} />
               ))}

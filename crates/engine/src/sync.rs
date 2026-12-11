@@ -1053,6 +1053,7 @@ struct Pairing {
 
 struct CollectionFacts {
     id: String,
+    name: String,
     current: u64,
     /// Every epoch the vault holds, oldest first.
     keys: Vec<CollectionKeyExport>,
@@ -1913,6 +1914,8 @@ impl Actor {
 
     /// Registers a collection's keys with the client, or moves the client to the vault's newer epoch.
     fn sync_collection(&mut self, collection: &CollectionFacts) {
+        self.client
+            .set_collection_name(&collection.id, &collection.name);
         let first = !self.registered.contains(&collection.id);
         for key in &collection.keys {
             let epoch = key.epoch();
@@ -2311,6 +2314,7 @@ fn gather(vault: &mut Vault, client: &SyncClient) -> Result<Facts, Fail> {
         }
         facts.collections.push(CollectionFacts {
             id: collection.id.clone(),
+            name: collection.name.clone(),
             current,
             keys,
         });
@@ -2374,12 +2378,11 @@ fn adopt_keys(vault: &mut Vault, client: &SyncClient) -> Result<(), Fail> {
                 let mut ordered = epochs.iter();
                 if let Some(first) = ordered.next() {
                     if let Some(key) = book.key(&collection, *first) {
-                        vault.adopt_collection(
-                            &collection,
-                            &placeholder_name(&collection),
-                            *first,
-                            key,
-                        )?;
+                        let name = book
+                            .collection_name(&collection)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| placeholder_name(&collection));
+                        vault.adopt_collection(&collection, &name, *first, key)?;
                     }
                     for epoch in ordered {
                         if let Some(key) = book.key(&collection, *epoch) {

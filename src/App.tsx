@@ -17,7 +17,7 @@ import Setup, { setupComplete } from "./Setup";
 import { COPY } from "./copy";
 import { agents } from "./lib/agents";
 import { sync, type SyncStatus } from "./lib/sync";
-import { ITEM_KINDS, isLocked, vault, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
+import { ITEM_KINDS, isLocked, vault, type CapturedLogin, type Collection, type ItemSummary, type VaultStatus } from "./lib/vault";
 import SecuritySettings from "./views/SecuritySettings";
 import Workspace from "./views/Workspace";
 import { version } from "../package.json";
@@ -45,6 +45,10 @@ function navFor(collections: readonly Collection[], items: readonly ItemSummary[
       { id: "sync", label: N.syncStatus, badge: count(conflicts) },
       { id: "devices", label: N.devices },
       { id: "recovery", label: N.recoveryBackup },
+    ] },
+    { title: N.tools, items: [
+      { id: "health", label: N.health },
+      { id: "migration", label: N.migration },
     ] },
   ];
 }
@@ -80,6 +84,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [quickOpen, setQuickOpen] = useState(false);
   const [pending, setPending] = useState(0);
+  const [captures, setCaptures] = useState<readonly CapturedLogin[]>([]);
   const [syncStatus, setSyncStatus] = useState<SyncStatus | undefined>();
   const platform = detectPlatform();
   const inApp = phase.kind === "app";
@@ -87,7 +92,7 @@ export default function App() {
 
   // Locked: this window holds no items, and a secret this window copied is taken off the clipboard (if still there).
   const drop = useCallback(() => {
-    setCollections([]); setItems([]); setQuickOpen(false);
+    setCollections([]); setItems([]); setCaptures([]); setQuickOpen(false);
     void clearIfOurs();
   }, []);
   const markLocked = useCallback(() => {
@@ -129,6 +134,20 @@ export default function App() {
     const read = () => { if (document.visibilityState === "visible") void agents.approvals().then((r) => setPending(r.length), () => undefined); };
     read();
     const timer = window.setInterval(read, 3_000);
+    return () => window.clearInterval(timer);
+  }, [inApp, unlocked]);
+
+  // Browser-extension captured logins waiting for explicit owner confirmation (never auto-saved; cleared on lock).
+  useEffect(() => {
+    if (!inApp || !unlocked) { setCaptures([]); return; }
+    const poll = () => {
+      if (document.visibilityState !== "visible") return;
+      void vault.takeCaptures().then((fresh) => {
+        if (fresh.length > 0) setCaptures((prev) => [...prev, ...fresh]);
+      }, () => undefined);
+    };
+    poll();
+    const timer = window.setInterval(poll, 4_000);
     return () => window.clearInterval(timer);
   }, [inApp, unlocked]);
 
@@ -213,6 +232,8 @@ export default function App() {
         collections={collections}
         items={itemsFor(items, active)}
         allItems={items}
+        captures={captures}
+        onDismissCapture={(id) => setCaptures((all) => all.filter((c) => c.id !== id))}
         vaultError={vaultError}
         notice={notice}
         quickOpen={quickOpen}

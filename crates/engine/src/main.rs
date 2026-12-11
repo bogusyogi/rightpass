@@ -13,6 +13,8 @@ use std::sync::{mpsc, Arc};
 
 mod agents;
 mod browser;
+mod health;
+mod import;
 mod owner;
 mod passkey;
 mod ssh;
@@ -47,17 +49,55 @@ const VAULT_FILE: &str = "vault.rkpv";
 /// Exit code when the vault could not be locked and the process ends to drop its keys.
 const LOCK_FAILED_EXIT: i32 = 1;
 
-/// The tools this engine offers through its CLI, with the consequence class of each (SHAPE §4): name, summary, effect, approval.
+/// The tools RightPass exposes through its CLI contract (`rp` and `rightpass-engine`, RP-C74):
+/// (name, summary, effect, approval). No CLI tool reveals or reads stored secrets; secret
+/// generation and vault metadata queries go through the signed per-user broker (`rp`).
 const TOOLS: &[(&str, &str, &str, &str)] = &[
     (
+        "doctor",
+        "Report engine version, data directory, contract version and registered methods.",
+        "read",
+        "none",
+    ),
+    (
+        "rp status",
+        "Report vault lock state, account and item count through the signed broker.",
+        "read",
+        "none",
+    ),
+    (
+        "rp lock",
+        "Lock the running vault immediately and drop all decrypted keys from memory.",
+        "write",
+        "none",
+    ),
+    (
+        "rp list",
+        "List non-secret item summaries (titles, usernames, origins, field names) from the unlocked vault.",
+        "read",
+        "none",
+    ),
+    (
+        "rp match",
+        "Find non-secret vault items matching an exact https origin.",
+        "read",
+        "none",
+    ),
+    (
+        "rp generate",
+        "Generate a fresh random password using the vault engine's CSPRNG.",
+        "read",
+        "none",
+    ),
+    (
         "echo",
-        "Return the input unchanged (a synchronous command).",
+        "Engine transport smoke test: return the JSON input unchanged.",
         "read",
         "none",
     ),
     (
         "job submit",
-        "Queue a durable echo job; `--wait` returns its result.",
+        "Engine durable job-queue smoke command; `--wait` waits for completion.",
         "write",
         "none",
     ),
@@ -276,6 +316,9 @@ fn main() {
         // Workload enrollment (W4-08) wraps the hook and the window's command set the same way: window-only methods.
         let workload = workload::WorkloadHost::new(&data)
             .unwrap_or_else(|e| exit_with("workload_start", &e, 1));
+        // Import/export (W3-05, RP-C42..46) and local vault health / opt-in breach checks (W5-01, RP-C47..48).
+        let import = import::ImportHost::new(&data);
+        let health = health::HealthHost::new();
         // The Windows passkey provider's endpoint (W2-03) wraps the hook outermost: it takes the vault handle from
         // `attach_vault` and forwards everything else. Its service starts once the broker has the vault.
         let passkeys = passkey::PasskeyHost::new();
@@ -284,7 +327,9 @@ fn main() {
         let browser = browser::BrowserGuard::new();
         let broker = start_broker(
             &data,
-            browser.hook(passkeys.hook(workload.hook(sync.hook(agent.hook(Some(ssh.wake())))))),
+            browser.hook(passkeys.hook(health.hook(import.hook(
+                workload.hook(sync.hook(agent.hook(Some(ssh.wake())))),
+            )))),
         )
         .unwrap_or_else(|e| exit_with("broker_start", &e, 1));
         let browser_service = app_suite()
@@ -296,7 +341,7 @@ fn main() {
         watch_session(Arc::clone(&broker)).unwrap_or_else(|e| exit_with("session_watch", &e, 1));
         let dispatcher = dispatcher(
             &data,
-            Some(workload.commands(sync.commands(broker.command_set()))),
+            Some(health.commands(import.commands(workload.commands(sync.commands(broker.command_set()))))),
         )
         .unwrap_or_else(|e| exit_with("engine_start", &e, 1));
         let served = serve(

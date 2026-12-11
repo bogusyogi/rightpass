@@ -45,6 +45,26 @@ export interface ItemDraft {
   origins: string[];
   fields: Record<string, string>;
   secrets: Record<string, string>;
+  /** Existing stored secret field names to carry over inside the engine without revealing to JS (RP-C06). */
+  keep_secrets?: readonly string[];
+  /** Expected revision for optimistic compare-and-swap on edit (RP-C06). */
+  expected_revision?: number;
+}
+
+export interface TotpCode {
+  code: string;
+  valid_for_seconds: number;
+  period: number;
+}
+
+export interface CapturedLogin {
+  id: string;
+  origin: string;
+  username: string;
+  password: string;
+  title: string;
+  item_id?: string | null;
+  at: number;
 }
 
 /** What an edit changes. `secrets` holds only values the user typed; the rest of the item's secrets are kept (or dropped when named in `removeSecrets`). */
@@ -74,21 +94,21 @@ export const vault = {
   matches: async (url: string) => (await engineCall<{ items: ItemSummary[] }>("vault.matches", { url })).items,
   /** One secret field of one item, on a deliberate user action. The caller owns the value: show it briefly, copy it, drop it. */
   reveal,
+  /** Live RFC 6238 TOTP code computed inside the engine (RP-C21). The seed never leaves the engine. */
+  totp: (id: string) => engineCall<TotpCode>("vault.totp", { id }),
+  /** Drain browser-extension captured logins awaiting explicit owner confirmation (never auto-saved). */
+  takeCaptures: async () => (await engineCall<{ captures: CapturedLogin[] }>("vault.capture.take")).captures,
   save,
   /**
-   * Save an edit. The engine replaces an item's whole secret set on save, so secrets the edit does not touch are read
-   * back from the engine for this one call and sent straight on. They live in this function's locals only (a JS string
-   * cannot be wiped; the engine side is zeroised). A native "keep secrets" save in the engine would remove the round trip.
+   * Save an edit without round-tripping untouched secrets through JS (RP-C06).
+   * Untouched secret field names travel in `keep_secrets`, and `expected_revision` guards against concurrent edits.
    */
   update: async (current: ItemSummary, edit: ItemEdit): Promise<ItemSummary> => {
     const secrets: Record<string, string> = {};
     for (const [name, value] of Object.entries(edit.secrets)) if (value !== "") secrets[name] = value;
-    for (const name of current.secret_fields) {
-      if (name in secrets || edit.removeSecrets.includes(name)) continue;
-      secrets[name] = await reveal(current.id, name);
-    }
+    const keep_secrets = current.secret_fields.filter((name) => !(name in secrets) && !edit.removeSecrets.includes(name));
     const { removeSecrets: _removed, secrets: _typed, ...rest } = edit;
-    return save({ ...rest, id: current.id, secrets });
+    return save({ ...rest, id: current.id, secrets, keep_secrets, expected_revision: current.revision });
   },
   remove: (id: string) => engineCall<{ deleted: boolean }>("vault.delete", { id }),
   generate: async (options: PasswordOptions = {}) => (await engineCall<{ value: string }>("vault.generate", { ...options })).value,

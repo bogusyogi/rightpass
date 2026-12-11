@@ -47,34 +47,23 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use ed25519_dalek::SigningKey;
-use hkdf::Hkdf;
 use rightkit_credentials::{Config as StoreConfig, Namespace, Store};
 use rightkit_http::{Client, ClientConfig, Request};
 use rightkit_password_vault::engine::{OsKeyStore, SecretKeyStore};
 use rightkit_password_vault::{Error as VaultError, SecretKey, Vault};
 use rightkit_vault_sync::http::{base64_decode, base64_encode};
+use rightkit_vault_sync::recovery as shared_recovery;
 use rightkit_vault_sync::TokenSource;
 use serde_json::{json, Value};
-use sha2::Sha256;
 use zeroize::Zeroizing;
 
-use super::enroll::{hex_encode, random_array, sha256, Header};
+use super::enroll::{hex_encode, sha256, Header};
 use super::relay::worker_code;
 use super::{
     now_secs, refuse, text, token_source, with_vault, Fail, JobError, JobResult, SyncHost,
 };
 
 // ---- constants --------------------------------------------------------------------------------------------------
-
-/// `KEY_INFO` and `CODE_PREFIX` and `ALPHABET` are copies of the constants in `rightkit-vault-wasm` `recovery.rs`.
-const KEY_INFO: &[u8] = b"rightpass-recovery/1 key\0";
-const CODE_PREFIX: &str = "RPR1";
-const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-/// Symbols in a code this device writes: 160 bits. `recovery.rs` accepts 26 to 52.
-const CODE_SYMBOLS: usize = 32;
-/// Symbols per printed group.
-const GROUP: usize = 4;
 
 const STATE_FORMAT: &str = "rightpass-recovery-state/1";
 const BACKUP_FORMAT: &str = "rightpass-backup/1";
@@ -98,44 +87,18 @@ static TURN: Mutex<()> = Mutex::new(());
 /// The read-modify-write of the state file, held for that only.
 static STATE: Mutex<()> = Mutex::new(());
 
-// ---- the code ---------------------------------------------------------------------------------------------------
+// ---- the code (shared in rightkit_vault_sync::recovery, RP-C07) -------------------------------------------------
 
-/// A fresh code in canonical form. Every byte is masked to five bits, which is uniform because 256 is a multiple of 32.
+/// A fresh printed recovery code (`RPR1-XXXX-...`, 160 bits) from the shared recovery module.
 fn new_code() -> Result<Zeroizing<String>, &'static str> {
-    let raw = Zeroizing::new(random_array::<CODE_SYMBOLS>()?);
-    let mut code = Zeroizing::new(String::with_capacity(CODE_PREFIX.len() + CODE_SYMBOLS));
-    code.push_str(CODE_PREFIX);
-    for byte in raw.iter() {
-        let symbol = ALPHABET
-            .get(usize::from(byte & 0x1f))
-            .ok_or("the code alphabet is shorter than expected")?;
-        code.push(char::from(*symbol));
-    }
-    Ok(code)
+    shared_recovery::generate_code().map_err(|_| "the recovery code could not be generated")
 }
 
-/// The code as the person writes it: `RPR1-XXXX-XXXX-...`. The web side ignores spaces and hyphens.
-fn printed(canonical: &str) -> Zeroizing<String> {
-    let mut out = Zeroizing::new(String::from(CODE_PREFIX));
-    for (i, symbol) in canonical.chars().skip(CODE_PREFIX.len()).enumerate() {
-        if i.is_multiple_of(GROUP) {
-            out.push('-');
-        }
-        out.push(symbol);
-    }
-    out
-}
-
-/// The verifier the worker keeps: the Ed25519 public key of the seed `recovery.rs` derives, in lower-case hex.
-fn verifier_of(canonical: &str, account: &str) -> Result<String, &'static str> {
-    let mut info = KEY_INFO.to_vec();
-    info.extend_from_slice(account.as_bytes());
-    let mut seed = Zeroizing::new([0u8; 32]);
-    Hkdf::<Sha256>::new(None, canonical.as_bytes())
-        .expand(&info, seed.as_mut_slice())
+/// The verifier the worker keeps: the Ed25519 public key derived by `rightkit_vault_sync::recovery::RecoveryKeys`.
+fn verifier_of(code: &str, account: &str) -> Result<String, &'static str> {
+    let keys = shared_recovery::RecoveryKeys::derive(code, account)
         .map_err(|_| "the recovery key could not be derived")?;
-    let signing = SigningKey::from_bytes(&seed);
-    Ok(hex_encode(&signing.verifying_key().to_bytes()))
+    Ok(keys.verifier_hex())
 }
 
 /// An account id the recovery derivation and the worker both accept (`valid_id` in the web core, the worker's `ACCOUNT`).
@@ -526,9 +489,8 @@ fn issue(host: &Arc<SyncHost>, kind: Issue) -> JobResult<Value> {
                 s.pending = None;
             })
             .is_ok();
-            let shown = printed(&code);
             Ok(json!({
-                "code": shown.as_str(),
+                "code": code.as_str(),
                 "generation": accepted,
                 "account": facts.account,
                 "state_saved": saved,
@@ -882,17 +844,12 @@ mod tests {
 
     #[test]
     fn a_new_code_is_canonical_and_prints_in_groups() {
-        let code = new_code().unwrap();
-        assert!(code.starts_with(CODE_PREFIX));
-        assert_eq!(code.len(), CODE_PREFIX.len() + CODE_SYMBOLS);
-        assert!(code
-            .bytes()
-            .skip(CODE_PREFIX.len())
-            .all(|b| ALPHABET.contains(&b)));
-        let shown = printed(&code);
-        assert_eq!(shown.replace('-', ""), code.as_str());
-        assert_eq!(shown.split('-').count(), 1 + CODE_SYMBOLS / GROUP);
-        assert!(shown.split('-').skip(1).all(|g| g.len() == GROUP));
+        let shown = new_code().unwrap();
+        assert!(shown.starts_with(shared_recovery::CODE_PREFIX));
+        assert_eq!(shown.split('-').count(), 9);
+        assert!(shown.split('-').skip(1).all(|g| g.len() == 4));
+        let canonical = shared_recovery::canonicalize(&shown).unwrap();
+        assert_eq!(shown.replace('-', ""), canonical.as_str());
     }
 
     #[test]

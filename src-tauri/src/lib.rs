@@ -14,6 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rightkit_child_process::{OwnedCommand, RestartMode, RestartPolicy};
+use rightkit_clipboard::{Board, ConcealedGuard};
 use rightkit_crash::{install_process_hook, CrashConfig, ProcessKind};
 use rightkit_credentials::{Config, Namespace, Store};
 use rightkit_device::{credentials::CredentialStore, DeviceService};
@@ -105,6 +106,34 @@ fn engine_call(
     engine.call(&cmd, input).map_err(|e| e.to_string())
 }
 
+/// Copy a secret with OS concealed/transient clipboard markers (`RP-C87`), restricted to trusted windows.
+/// Returns whether the current OS supports concealed markers; never stores the plaintext in shell state.
+#[tauri::command]
+fn clipboard_copy_secret(
+    window: tauri::Window,
+    guard: tauri::State<'_, Arc<ConcealedGuard>>,
+    value: String,
+) -> Result<bool, String> {
+    if !services::TRUSTED_WINDOWS.contains(&window.label()) {
+        return Err("untrusted window".into());
+    }
+    guard.copy(&Board::General, &value)?;
+    Ok(rightkit_clipboard::concealed_supported())
+}
+
+/// Clear the general clipboard only if its current content still matches the keyed hash of the last
+/// secret copied through [`clipboard_copy_secret`]. Never overwrites newer user clipboard content.
+#[tauri::command]
+fn clipboard_clear_secret(
+    window: tauri::Window,
+    guard: tauri::State<'_, Arc<ConcealedGuard>>,
+) -> Result<bool, String> {
+    if !services::TRUSTED_WINDOWS.contains(&window.label()) {
+        return Err("untrusted window".into());
+    }
+    guard.clear_if_unchanged(&Board::General)
+}
+
 /// Starts the app and runs it until the last window closes. A start that fails is reported on stderr and ends the
 /// process with exit code 1: there is no window yet to show it in.
 pub fn run() {
@@ -137,6 +166,7 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
     let device = device_service(store.clone())?;
     let license = services::license_setup(services::LICENSE.as_ref(), store, &data_root)
         .and_then(|setup| services::license_client(setup, device.clone()))?;
+    let clipboard = Arc::new(ConcealedGuard::new());
     // The control service ships in the one build (ADR-0005). Its owner endpoint binds only in a session rightkit-qa
     // launched with a valid owner pass for this machine and account.
     builder
@@ -145,6 +175,7 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(device)
+        .manage(clipboard)
         .setup(move |app| {
             // Settings, legal receipt and licence, under one caller policy (main window only). Installed before
             // the log commands, which then ask the same policy.
@@ -175,10 +206,15 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
         .invoke_handler(rightkit_tauri_shell::handler![
             device_get_or_create,
             engine_call,
+            clipboard_copy_secret,
+            clipboard_clear_secret,
         ])
         .build(tauri::generate_context!())?
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                if let Some(guard) = app.try_state::<Arc<ConcealedGuard>>() {
+                    let _ = guard.clear_if_unchanged(&Board::General);
+                }
                 quickfill::shutdown(app);
                 if let Some(engine) = app.try_state::<Arc<EngineSupervisor>>() {
                     engine.shutdown();

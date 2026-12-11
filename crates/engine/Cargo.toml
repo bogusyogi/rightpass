@@ -30,10 +30,15 @@ rightkit-sidecar = "=0.3.4"
 # `vault.conflicts` / `vault.resolve`.
 # 0.2.2 adds `root-key` (`RootKey`, `Vault::export_root_key`, `Vault::unlock_with_root_key`): the approver seals the Account Root
 # Key to a new device, and the new device unlocks the vault it just wrote from it (W3-03 joining).
-rightkit-password-vault = { version = "=0.2.3", features = ["engine", "os-keystore", "broker", "protected-unlock", "root-key"] }
-# Client sync (W3-03): the signed roster, the offline queue, checkpoints and the sync worker's HTTP transport. Not
-# published until the integration owner has released it; the pin resolves only after that, as with the agent crates below.
-rightkit-vault-sync = "=0.1.1"
+# 0.2.4 adds `vault.totp` (RFC 6238 SHA1/SHA256/SHA512) and `vault.save` `keep_secrets` + `expected_revision` CAS (RP-C06, RP-C21).
+rightkit-password-vault = { version = "=0.2.4", features = ["engine", "os-keystore", "broker", "protected-unlock", "root-key"] }
+# Client sync (W3-03): the signed roster, the offline queue, checkpoints and the sync worker's HTTP transport.
+# 0.1.2 adds canonical `recovery` (RP-C07) and encrypted collection names in `KeyWrap` (RP-C83).
+rightkit-vault-sync = "=0.1.2"
+# Vault import and sealed export (W3-05, RP-C42..RP-C46): NordPass, 1Password, Bitwarden, KeePass XML, FIDO CXF, sealed export.
+rightkit-vault-import = "=0.1.1"
+# Local vault health and opt-in k-anonymity HIBP breach check (W5-01, RP-C47, RP-C48, RP-C90).
+rightkit-vault-health = { version = "=0.1.0", features = ["pwned-http"] }
 # The pairing relay (`/v2/pair/{slot}`): the same first-party HTTP client `HttpSyncServer` uses, pinned as the app shell pins it.
 rightkit-http = { version = "=0.4.1", default-features = false }
 # The enrollment bundle itself comes from `rightkit_vault_sync::enroll` (shared with the web vault). These two remain for

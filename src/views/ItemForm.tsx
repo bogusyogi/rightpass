@@ -23,6 +23,8 @@ export default function ItemForm({ item, collections, onCancel, onSaved }: { ite
   const [origins, setOrigins] = useState(item?.origins.join("\n") ?? "");
   const [rows, setRows] = useState<FieldRow[]>(() => Object.entries(item?.fields ?? {}).map(([name, value], key) => ({ key, name, value })));
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [extraSecrets, setExtraSecrets] = useState<string[]>([]);
+  const [newSecretName, setNewSecretName] = useState("");
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [generatingFor, setGeneratingFor] = useState<string | undefined>();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -31,7 +33,16 @@ export default function ItemForm({ item, collections, onCancel, onSaved }: { ite
 
   const stored = item?.secret_fields ?? [];
   const starter = defaultSecretName(kind);
-  const names = [...new Set([...stored, ...(starter ? [starter] : [])])];
+  const defaults = kind === "login" ? ["password", "totp_seed"] : (starter ? [starter] : []);
+  const names = [...new Set([...stored, ...defaults, ...extraSecrets])];
+
+  const labelForSecret = (name: string) => (name === "totp_seed" ? T.totpSeedLabel : secretLabel(name));
+  const addSecretField = () => {
+    const clean = newSecretName.trim().toLowerCase().replace(/\s+/g, "_");
+    if (!clean || names.includes(clean)) return;
+    setExtraSecrets((all) => [...all, clean]);
+    setNewSecretName("");
+  };
 
   const setRow = (key: number, patch: Partial<FieldRow>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const setDraft = (name: string, value: string) => setDrafts((all) => ({ ...all, [name]: value }));
@@ -47,7 +58,10 @@ export default function ItemForm({ item, collections, onCancel, onSaved }: { ite
       origins: origins.split("\n").map((o) => o.trim()).filter(Boolean),
       fields,
     };
-    const saved = await guard(() => (item ? vault.update(item, { ...base, secrets, removeSecrets: [...removed] }) : vault.save({ ...base, secrets })), setError);
+    const saved = await guard(
+      () => (item ? vault.update(item, { ...base, secrets, removeSecrets: [...removed] }) : vault.save({ ...base, secrets })),
+      (msg) => setError(msg.startsWith("conflict:") ? T.conflictError : msg),
+    );
     setBusy(false);
     if (saved) { setDrafts({}); onSaved(saved); }
   };
@@ -78,16 +92,20 @@ export default function ItemForm({ item, collections, onCancel, onSaved }: { ite
             const exists = stored.includes(name);
             return (
               <div key={name} className="flex flex-col gap-1" data-testid={`secret-edit-${name}`}>
-                <Field label={secretLabel(name)} note={exists ? T.replaceNote : undefined}>{(f) => (
+                <Field label={labelForSecret(name)} note={exists ? T.replaceNote : undefined}>{(f) => (
                   <div className="flex gap-2">
-                    <Input {...f} data-testid={`secret-input-${name}`} className="rp-mono min-w-0 flex-1" type="password" autoComplete="new-password" spellCheck={false} disabled={removed.has(name)} value={drafts[name] ?? ""} onChange={(e) => setDraft(name, e.target.value)} placeholder={exists ? T.unchanged : ""} />
-                    <Button variant="secondary" data-testid={`secret-generate-${name}`} disabled={removed.has(name)} onClick={() => setGeneratingFor(name)}>{T.generate}</Button>
+                    <Input {...f} data-testid={`secret-input-${name}`} className="rp-mono min-w-0 flex-1" type="password" autoComplete="new-password" spellCheck={false} disabled={removed.has(name)} value={drafts[name] ?? ""} onChange={(e) => setDraft(name, e.target.value)} placeholder={exists ? T.unchanged : (name === "totp_seed" ? "otpauth://totp/... or Base32" : "")} />
+                    {name !== "totp_seed" ? <Button variant="secondary" data-testid={`secret-generate-${name}`} disabled={removed.has(name)} onClick={() => setGeneratingFor(name)}>{T.generate}</Button> : null}
                   </div>
                 )}</Field>
                 {exists ? <Checkbox label={T.removeSecret} checked={removed.has(name)} onChange={(on) => toggleRemoved(name, on)} /> : null}
               </div>
             );
           })}
+          <div className="flex gap-2">
+            <Input aria-label={T.secretName} data-testid="secret-new-name" className="w-48" placeholder={T.secretName} value={newSecretName} onChange={(e) => setNewSecretName(e.target.value)} />
+            <Button variant="secondary" size="sm" data-testid="secret-add" disabled={newSecretName.trim() === ""} onClick={addSecretField}>{T.addSecret}</Button>
+          </div>
         </fieldset>
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" data-testid="item-fields">
